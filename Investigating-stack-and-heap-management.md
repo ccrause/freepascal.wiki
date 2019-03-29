@@ -21,7 +21,7 @@ begin
   avr_sleep;
 end.
 ```
-Compiling this code  
+Compiling this code with -Ct using FPC 3.3.1 (rev. 41802) and listing the SRAM symbols (`readelf -s simple.elf | grep 0800`):
 
 | Offset | Size | Bind | Name | 
 | --- | --- | --- | --- |
@@ -52,6 +52,10 @@ Compiling this code
 | 0x8001d5 | 0 | GLOBAL | __bss_end | 
 | 0x8001d5 | 0 | GLOBAL | _end | 
 
+Some observation: 
+1. The heap (`__fpc_initialheap`) is inside the .bss section, unlike [avr-libc](https://www.nongnu.org/avr-libc/user-manual/malloc.html) which typically places the heap after the .bss section.
+2. There is data stored after the heap.
+3.  The AVR stack starts at top of SRAM and grows down.  Stack checking needs to ensure that the stack doesn't overwrite any data, for this memory layout that means the stack should stay above `__bss_end`
 
 The stack length and heap size defaults to the following if no settings are provided by the user:  
 Default heap size = 128 bytes  
