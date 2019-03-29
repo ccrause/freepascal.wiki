@@ -3,9 +3,57 @@ Intrigued by Dimitrios's question on [heap and stack collision](https://www.mail
 
 
 # Methodology
-Stack checking code is included in a program if the -Ct parameter is passed to the compiler. If support is compiled into the RTL.  By default stack checking support is not compiled into the RTL (or rather some of the variables such as StackBottom defaults to 0) which is equivalent to saying there is no stack limit. Next step, add -SfSTACKCHECK to the #ifdef CPUVR block in /rt/embedded/system.cfg and recompile RTL for avr (I've limited myself to testing only AVR5 subarch, specifically atmega328p)
+Stack checking code is included in a program if the -Ct parameter is passed to the compiler. If support is compiled into the RTL.  By default stack checking support is not compiled into the RTL (or rather some of the variables such as StackBottom defaults to 0) which is equivalent to saying there is no stack limit. Next step, add `-SfSTACKCHECK` to the `#ifdef CPUVR` block in /rt/embedded/system.cfg and recompile RTL for avr (I've limited myself to testing only AVR5 subarch, specifically atmega328p).
 
-# Results
-The stack length and heap size defaults to the following if no settings are provided by the user:
-Default heap size = 128 bytes
-Default stack length = 1024 bytes
+  
+For convenience I'll use [simavr](https://github.com/buserror/simavr) to simulate code execution.  An added convenience is that simavr has build-in functionality to dump data sent to UART (e.g. UDR0) directly to console.  This makes it easy to write feedback.  I am also using Lazarus to interface to simavr via gdb.  Records with the mcu name and frequency defined in [simavr.pas](https://github.com/ccrause/fpc-avr/blob/master/src/library/simavr.pas) are used to embed this information in the compiled .elf file.
+
+
+# Empty program
+Well, virtually empty:
+```
+program simple;
+uses
+  intrinsics, // for avr_sleep, used to exit simavr
+  simavrinfo, // MCU name and frequency
+  heapmgr; // the heap manager...
+begin
+  avr_sleep;
+end.
+```
+Compiling this code  
+
+| Offset | Size | Bind | Name | 
+| --- | --- | --- | --- |
+| 0x800100 | 0 | GLOBAL | __data_start | 
+| 0x800100 | 2 | GLOBAL | __heapsize | 
+| 0x800102 | 2 | GLOBAL | TC_sSYSTEM_ss_ERRORADDR | 
+| 0x800104 | 2 | GLOBAL | TC_sSYSTEM_ss_ERRORCODE | 
+| 0x800106 | 1 | GLOBAL | TC_sSYSTEM_ss_STACKERROR | 
+| 0x800107 | 2 | GLOBAL | TC_sSYSTEM_ss_ERRORPROC | 
+| 0x800109 | 2 | GLOBAL | TC_sSYSTEM_ss_EXCEPTPROC | 
+| 0x80010b | 2 | GLOBAL | TC_sSYSTEM_ss_RAISEPROC | 
+| 0x80010d | 4 | GLOBAL | TC_sSYSTEM_ss_RAISEMAXFRA | 
+| 0x800111 | 2 | GLOBAL | FPC_ERRORBASE | 
+| 0x800113 | 24 | GLOBAL | FPC_SYSTEM_MEMORYMANAGER | 
+| 0x80012b | 2 | LOCAL | TC_sHEAPMGR_ss_BLOCKS | 
+| 0x80012d | 24 | LOCAL | TC_sHEAPMGR_ss_MYMEMORYMA | 
+| 0x800146 | 0 | GLOBAL | __data_end | 
+| 0x800146 | 0 | GLOBAL | _edata | 
+| 0x800146 | 0 | GLOBAL | __bss_start | 
+| 0x800146 | 128 | GLOBAL | __fpc_initialheap | 
+| 0x8001c6 | 4 | GLOBAL | operatingsystem_result | 
+| 0x8001ca | 2 | GLOBAL | U_sSYSTEM_ss_STACKBOTTOM | 
+| 0x8001cc | 2 | GLOBAL | U_sSYSTEM_ss_STACKLENGTH | 
+| 0x8001ce | 1 | GLOBAL | U_sSYSTEM_ss_RETURNNILIFG | 
+| 0x8001cf | 2 | LOCAL | U_sSYSTEM_ss_EXCEPTADDRST | 
+| 0x8001d1 | 2 | LOCAL | U_sSYSTEM_ss_EXCEPTOBJECT | 
+| 0x8001d3 | 2 | LOCAL | U_sSYSTEM_ss_EXCEPTTRYLEV | 
+| 0x8001d5 | 0 | GLOBAL | __bss_end | 
+| 0x8001d5 | 0 | GLOBAL | _end | 
+
+
+The stack length and heap size defaults to the following if no settings are provided by the user:  
+Default heap size = 128 bytes  
+Default stack length = 1024 bytes  
+
