@@ -57,6 +57,89 @@ Some observation:
 2. There is data stored after the heap.
 3.  The AVR stack starts at top of SRAM and grows down.  Stack checking needs to ensure that the stack doesn't overwrite any data, for this memory layout that means the stack should stay above `__bss_end`
 
+# Simple memory information
+Below a program that loads some of the information identified above and display this by sending characters to UDR0.  This will then get printed by simavr.  Note that I omitted simple initialization of the UART peripheral because my intention is to run this in a simulator only.
+```
+program simple;
+uses
+  intrinsics, simavrinfo, heapmgr;
+var
+  bss_end: pointer external name '__bss_end';
+  myinitialheap : record end; external name '__fpc_initialheap';
+  myheapsize : PtrInt; external name '__heapsize';
+
+procedure printChar(const c: char); inline;
+begin
+  UDR0 := byte(c);
+end;
+
+procedure printStr(const s: shortstring);
+var
+  c: char;
+begin
+  for c in s do
+    printChar(c);
+end;
+
+procedure printByteAsHex(const b: byte);
+var
+  n: byte;
+  c: char;
+begin
+  n := b shr 4;
+  if n < 10 then
+    c := chr($30 + n)
+  else
+    c := chr(ord('A') + (n - 10));
+  printChar(c);
+  n := b and $0F;
+  if n < 10 then
+    c := chr($30 + n)
+  else
+    c:= chr(ord('A') + (n - 10));
+  printChar(c);
+end;
+
+procedure printWordAsHex(const w:word);
+begin
+  printByteAsHex(w shr 8);
+  printByteAsHex(byte(w));
+end;
+
+procedure reportMemStats;
+begin
+  printStr('Heap start: 0x');
+  printWordAsHex(word(@myinitialheap));
+  printChar(#10);
+  printStr('Heap end: 0x');
+  printWordAsHex(word(@myinitialheap) + word(myheapsize));
+  printChar(#10);
+  printStr('__bss_end: 0x');
+  printWordAsHex(word(@bss_end));
+  printChar(#10);
+  printStr('StackBottom: 0x');
+  printWordAsHex(word(StackBottom));
+  printChar(#10);
+
+  if (word(StackBottom) <= word(@bss_end)) then
+    printStr('Overlap between StackBottom and .bss detected'#10);
+end;
+
+begin
+  reportMemStats;
+  avr_sleep;
+end.
+```
+
+Output:
+```
+Heap start: 0x01B4.
+Heap end: 0x0234.
+__bss_end: 0x0243.
+StackBottom: 0x0000.
+Overlap between StackBottom and .bss detected.
+```
+
 The stack length and heap size defaults to the following if no settings are provided by the user:  
 Default heap size = 128 bytes  
 Default stack length = 1024 bytes  
