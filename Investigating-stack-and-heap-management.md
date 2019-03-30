@@ -212,6 +212,60 @@ No __stklen_ evident.  Searching through all symbols for _stk_ or _stack_ reveal
 * Correct calculation of _StackBottom_ requires that _initialstkptr_ point to the top of the stack but instead gets initialized to nil.
 * The constant _STACK_MARGIN is too large in comparison to typical AVR controller memory sizes (0 - 8 KiB) to be practical.
 
+I made the following changes to the RTL to try and fix these issues:
+```
+--- a/rtl/embedded/system.pp
++++ b/rtl/embedded/system.pp
+@@ -277,7 +277,10 @@ begin
+ end;
+ 
+ var
+-  initialstkptr : Pointer; // external name '__stkptr';
++  initialstkptr : Pointer
++    {$ifdef CPUAVR} external name '_stack_top'
++    {$else} Pointer// __stkptr'
++    {$endif};
+ {$endif FPC_HAS_FEATURE_STACKCHECK}
+ 
+ begin
+@@ -294,7 +297,7 @@ begin
+ 
+ {$ifdef FPC_HAS_FEATURE_STACKCHECK}
+   StackLength := CheckInitialStkLen(initialStkLen);
+-  StackBottom := initialstkptr - StackLength;
++  StackBottom := {$ifdef CPUAVR}@{$endif}initialstkptr - StackLength;
+ {$endif FPC_HAS_FEATURE_STACKCHECK}
+
+--- a/rtl/inc/system.inc
++++ b/rtl/inc/system.inc
+@@ -44,7 +44,7 @@ type
+ {$endif FPC_HAS_FEATURE_TEXTIO}
+ 
+ const
+-  STACK_MARGIN = 16384;    { Stack size margin for stack checking }
++  STACK_MARGIN = {$ifdef CPUAVR}16{$else}16384{$endif};    { Stack size margin for stack checking }
+ { Random / Randomize constants }
+
+--- a/rtl/avr/avr.inc
++++ b/rtl/avr/avr.inc
+@@ -98,6 +98,8 @@ function get_caller_frame(framebp:pointer;addr:pointer=nil):pointer;assembler;
+ {$define FPC_SYSTEM_HAS_SPTR}
+ Function Sptr : pointer;assembler;
+   asm
++    in r24, 0x3d
++    in r25, 0x3e
+   end;
+```
+
+Running program _simple_ through simavr again now produces the following results:
+```
+Heap start: 0x01B6.
+Heap end: 0x0236.
+__bss_end: 0x0245.
+StackBottom: 0x04FF.
+```
+Everything as expected, and no stack error.
+
 The stack length and heap size defaults to the following if no settings are provided by the user:  
 Default heap size = 128 bytes  
 Default stack length = 1024 bytes  
