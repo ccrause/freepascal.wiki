@@ -190,7 +190,7 @@ _STACK_MARGIN_ is defined as a constant with value of 16384 in system.inc., _Sta
 
   StackBottom := initialstkptr - initialstklen;
 ```
-At least _initialstklen_ is mapped to an external symbol (so basically emitted elsewhere, probably during the compilation stage of a file).  Let's see if there are new symbols in SRAM after enabling stack checking:
+_initialstklen_ is mapped to an external symbol (for embedded it is emitted in /compiler/ngenutil.pas). Let's see if there are new symbols in SRAM after enabling stack checking:
 
 | Offset | Size | Bind | Name | 
 | --- | --- | --- | --- |
