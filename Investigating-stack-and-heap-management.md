@@ -221,10 +221,10 @@ _initialstklen_ is mapped to an external symbol (for embedded it is emitted in /
 | 0x8001b6 | 0 | NOTYPE | _edata | 
 | 0x800236 | 4 | NOTYPE | operatingsystem_result | 
 
-No __stklen_ evident.  Searching through all symbols for _stk_ or _stack_ revealed __stack_top_ with an offset of 0x8FF, which is exactly the end of the SRAM map (well, minus the 0x80000 to indicate it is located in SRAM but OK, that is merely a debugging hassle) and the start of the stack. So far the following issues were identified:
+No __stklen_ evident.  Searching through all symbols for _stk_ or _stack_ revealed __stack_top_ with an offset of 0x8FF, which is exactly the end of the SRAM map (well, minus the 0x80000 to indicate it is located in SRAM) and the start of the stack. So far the following issues were identified:
 * Function _Sptr_ is empty so doesn't actually return the current stack pointer.
 * Correct calculation of _StackBottom_ requires that _initialstkptr_ point to the top of the stack but instead gets initialized to nil.
-* The constant _STACK_MARGIN is too large in comparison to typical AVR controller memory sizes (0 - 8 KiB) to be practical.
+* The constant _STACK_MARGIN_ is too large in comparison to typical AVR controller memory sizes (0 - 8 KiB) to be practical.
 
 I made the following changes to the RTL to try and fix these issues:
 ```diff
