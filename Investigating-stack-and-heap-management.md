@@ -176,7 +176,7 @@ _STACK_MARGIN_ is defined as a constant with value of 16384 in system.inc., _Sta
 
   StackBottom := initialstkptr - initialstklen;
 ```
-At least _initialstklen_ is mapped to an external symbol (so basically emitted elsewhere, probably during the compilation stage of a file).  Let's see if there are new symbols after enabling stack checking:
+At least _initialstklen_ is mapped to an external symbol (so basically emitted elsewhere, probably during the compilation stage of a file).  Let's see if there are new symbols in SRAM after enabling stack checking:
 
 | Offset | Size | Bind | Name | 
 | --- | --- | --- | --- |
@@ -207,7 +207,11 @@ At least _initialstklen_ is mapped to an external symbol (so basically emitted e
 | 0x8001b6 | 0 | NOTYPE | _edata | 
 | 0x800236 | 4 | NOTYPE | operatingsystem_result | 
 
-__stklen_
+No __stklen_ evident.  Searching through all symbols for _stk_ or _stack_ revealed __stack_top_ with an offset of 0x8FF, which is exactly the end of the SRAM map (well, minus the 0x80000 to indicate it is located in SRAM but OK, that is merely a debugging hassle) and the start of the stack. So far the follwoing issues were identified:
+* Function _Sptr_ is empty so doesn't actually return the current stack pointer.
+* Correct calculation of _StackBottom_ requires that _initialstkptr_ point to the top of the stack but instead gets initialized to nil.
+* The constant _STACK_MARGIN is too large in comparison to typical AVR controller memory sizes (0 - 8 KiB) to be practical.
+
 The stack length and heap size defaults to the following if no settings are provided by the user:  
 Default heap size = 128 bytes  
 Default stack length = 1024 bytes  
