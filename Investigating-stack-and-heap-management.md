@@ -159,7 +159,7 @@ begin
    end;
 end;
 ```
-_fpc_stackcheck_ get inserted at the start of function/procedure calls to check whether the current stack pointer is above the predefined stack bottom (variable _StackBottom_).  The current stack pointer should be returned by function _Sptr_, and architecture dependent function, for AVR defined in /rt/avr/avr.inc.  Surprisingly, this is an empty function:
+_fpc_stackcheck_ get inserted at the start of function/procedure calls to check whether the current stack pointer is above the predefined stack bottom (variable _StackBottom_).  The current stack pointer should be returned by function _Sptr_, an architecture dependent function, for AVR defined in /rt/avr/avr.inc.  Surprisingly, this is an empty function:
 ```
 {$define FPC_SYSTEM_HAS_SPTR}
 Function Sptr : pointer;assembler;
