@@ -3,9 +3,9 @@ Intrigued by Dimitrios's question on [heap and stack collision](https://www.mail
 
 
 # Methodology
-Stack checking code is included in a program if the -Ct parameter is passed to the compiler. If support is compiled into the RTL.  By default stack checking support is not compiled into the RTL (or rather some of the variables such as _StackBottom_ defaults to 0) which is equivalent to saying there is no stack limit. Next step, add _-SfSTACKCHECK_ to the _#ifdef CPUVR_ block in /rt/embedded/system.cfg and recompile RTL for avr (I've limited myself to testing only AVR5 subarch, specifically atmega328p).
+Stack checking code is included in a program if the -Ct parameter is passed to the compiler. If support is compiled into the RTL.  By default stack checking support is not compiled into the RTL (or rather some of the variables such as _StackBottom_ defaults to 0) which is equivalent to saying there is no stack limit. To enable RTL stack checking support add _-SfSTACKCHECK_ to the _#ifdef CPUVR_ block in /rt/embedded/system.cfg and recompile RTL for avr (I've limited myself to testing only AVR5 subarch, specifically atmega328p).
 
-  
+
 For convenience I'll use [simavr](https://github.com/buserror/simavr) to simulate code execution.  An added convenience is that simavr has build-in functionality to dump data sent to UART (e.g. _UDR0_) directly to console.  This makes it easy to write feedback.  I am also using Lazarus to interface to simavr via gdb.  Records with the mcu name and frequency defined in [simavr.pas](https://github.com/ccrause/fpc-avr/blob/master/src/library/simavr.pas) are used to embed this information in the compiled .elf file.
 
 
@@ -313,3 +313,8 @@ Currently _fpc_stackcheck_ is insert just after the the stack of a new function/
 An interrupt can occur at virtually any time.  The stack frame of an interrupt handler could therefore be created right after _fpc_stackcheck_, hence the use of a _STACK_MARGIN_ in _fpc_stackcheck_.  In the current compiler insertion point this margin needs to allow (if no further code flow analysis is available) for the stack frames of both the largest callable function/procedure and interrupt handler.
 
 If the stack checking is done before the prologue, then only the size of the current to be created stack and the largest interrupt handler stack need to be available to determine whether there is a risk of stack collision.
+
+## _StackBottom_ initialization
+_StackBottom_ is only initialized if the RTL is compiled with stack checking support. This means either the RTL is compiled with -SfSTACKCHECK to make stack checking work and this also add stack checking to RTL functions, or stack checking doesn't work properly at all.
+
+An alternative could be to remove the _{$ifdef FPC_HAS_FEATURE}_ checks around the code that define the values of _StackLength_ and _StackBottom_.  This would imply that the needed information is available for stack checking in user code and the RTL can function withoutstack checking.
