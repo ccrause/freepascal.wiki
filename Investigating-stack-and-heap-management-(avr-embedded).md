@@ -257,8 +257,44 @@ Stack top: 0x08FF.
 ```
 But what if one doesn't require a massive stack?  A few non-recursive function/procedure calls without strings or other large local variables doesn't need much.  Unfortunately (for embedded controllers with little memory) the stack length can only be specified in 1 KiB multiples.  So heap safeguarding using stack checking would be very awkward.  Although _STACK_MARGIN_ would allow for a buffer between the actual stack end and heap data, it is a compile time constant so its value cannot be adjusted for arbitrary scenarios.
 
-Now lets try to trigger a stack overflow on purpose.  One way to force a stack overlfow is to via recursion.  Below is a simple function that performs a recursive sum on the input parameter:
+Now lets try to trigger a stack overflow on purpose.  One way to force a stack overflow is via deep recursion.  Below is a simple function display runtime error numbers and a function that performs a recursive sum on the input parameter:
 ```
+program simple;
+
+uses
+  intrinsics, simavrinfo, heapmgr;
+
+procedure printChar(const c: char); inline;
+begin
+  UDR0 := byte(c);
+end;
+
+procedure printByteAsHex(const b: byte);
+var
+  n: byte;
+  c: char;
+begin
+  n := b shr 4;
+  if n < 10 then
+    c := chr($30 + n)
+  else
+    c := chr(ord('A') + (n - 10));
+  printChar(c);
+
+  n := b and $0F;
+  if n < 10 then
+    c := chr($30 + n)
+  else
+    c:= chr(ord('A') + (n - 10));
+  printChar(c);
+end;
+
+procedure printWordAsHex(const w:word);
+begin
+  printByteAsHex(w shr 8);
+  printByteAsHex(byte(w));
+end;
+
 function recursiveSum(i: word): word;
 begin
   if i > 0 then
@@ -266,8 +302,36 @@ begin
   else
     result := 0;
 end;
+
+{$push}
+{$s-}
+procedure OnError(ErrNo : Longint; Address : CodePointer; Frame : Pointer);
+begin
+  UDR0 := ord('E');
+  UDR0 := ord('R');
+  UDR0 := ord('R');
+  UDR0 := ord(' ');
+  UDR0 := ord('0');
+  UDR0 := ord('x');
+  printByteAsHex(ErrNo and $FF);
+  printByteAsHex((ErrNo shr 8) and $FF);
+  UDR0 := 10;
+  avr_sleep;  // quit simavr
+end;
+
+var
+  ans: word;
+begin
+  ErrorProc := @OnError;
+  ans := recursiveSum(245);
+  printWordAsHex(ans);
+  printChar(#10);
+  avr_sleep;
+end.
 ```
-This function will occupy 4 bytes of stack space per call (2 bytes for PC and 2 bytes for variable i).  The calls to _fpc_stackcheck_ and Sptr both add 2 bytes each.  In total this function will push the stack at the point of the stack check to (n+1)*4 + 4 bytes.  To fill the stack limit requires 1024 - 32 = 992 bytes, which can be achieved in n = (992)/4 - 1 = 246 calls.  To get a stack error one should therefore call _recursiveSum(247)_
+Th recursiveSum function will occupy 4 bytes of stack space per call (2 bytes for PC and 2 bytes for variable i).  The calls to _fpc_stackcheck_ and Sptr both add 2 bytes each.  In total this function will push the stack at the point of the stack check to (n+1)*4 + 4 bytes.  To fill the stack limit requires 1024 - 32 = 992 bytes, which can be achieved in n = (992)/4 - 1 = 246 calls.  Output for _recursiveSum(246)_: `ERR 0xCA00.' Output for _recursiveSum(245)_: `75B7.` or 30135 in decimal (the correct answer according to the general formula n(n+1)/2).
+
+
 The stack length and heap size defaults to the following if no settings are provided by the user:  
 Default heap size = 128 bytes  
 Default stack length = 1024 bytes  
