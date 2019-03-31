@@ -25,32 +25,25 @@ Compiling this code with -Ct and without specifying stack or heap sizes using FP
 
 | Offset | Size | Bind | Name | 
 | --- | --- | --- | --- |
-| 0x800100 | 0 | GLOBAL | __data_start | 
-| 0x800100 | 2 | GLOBAL | __heapsize | 
-| 0x800102 | 2 | GLOBAL | TC_sSYSTEM_ss_ERRORADDR | 
-| 0x800104 | 2 | GLOBAL | TC_sSYSTEM_ss_ERRORCODE | 
-| 0x800106 | 1 | GLOBAL | TC_sSYSTEM_ss_STACKERROR | 
-| 0x800107 | 2 | GLOBAL | TC_sSYSTEM_ss_ERRORPROC | 
-| 0x800109 | 2 | GLOBAL | TC_sSYSTEM_ss_EXCEPTPROC | 
-| 0x80010b | 2 | GLOBAL | TC_sSYSTEM_ss_RAISEPROC | 
-| 0x80010d | 4 | GLOBAL | TC_sSYSTEM_ss_RAISEMAXFRA | 
-| 0x800111 | 2 | GLOBAL | FPC_ERRORBASE | 
-| 0x800113 | 24 | GLOBAL | FPC_SYSTEM_MEMORYMANAGER | 
-| 0x80012b | 2 | LOCAL | TC_sHEAPMGR_ss_BLOCKS | 
-| 0x80012d | 24 | LOCAL | TC_sHEAPMGR_ss_MYMEMORYMA | 
-| 0x800146 | 0 | GLOBAL | __data_end | 
-| 0x800146 | 0 | GLOBAL | _edata | 
-| 0x800146 | 0 | GLOBAL | __bss_start | 
-| 0x800146 | 128 | GLOBAL | __fpc_initialheap | 
-| 0x8001c6 | 4 | GLOBAL | operatingsystem_result | 
-| 0x8001ca | 2 | GLOBAL | U_sSYSTEM_ss_STACKBOTTOM | 
-| 0x8001cc | 2 | GLOBAL | U_sSYSTEM_ss_STACKLENGTH | 
-| 0x8001ce | 1 | GLOBAL | U_sSYSTEM_ss_RETURNNILIFG | 
-| 0x8001cf | 2 | LOCAL | U_sSYSTEM_ss_EXCEPTADDRST | 
-| 0x8001d1 | 2 | LOCAL | U_sSYSTEM_ss_EXCEPTOBJECT | 
-| 0x8001d3 | 2 | LOCAL | U_sSYSTEM_ss_EXCEPTTRYLEV | 
-| 0x8001d5 | 0 | GLOBAL | __bss_end | 
-| 0x8001d5 | 0 | GLOBAL | _end | 
+| 0x800100 | 0 | NOTYPE | __data_start | 
+| 0x800100 | 2 | NOTYPE | __stklen | 
+| 0x800102 | 2 | NOTYPE | __heapsize | 
+| 0x800104 | 2 | NOTYPE | TC_sSYSTEM_ss_ERRORADDR | 
+| 0x800106 | 2 | NOTYPE | TC_sSYSTEM_ss_ERRORCODE | 
+| 0x800108 | 2 | NOTYPE | FPC_ERRORBASE | 
+| 0x80010a | 24 | NOTYPE | FPC_SYSTEM_MEMORYMANAGER | 
+| 0x800122 | 2 | NOTYPE | TC_sHEAPMGR_ss_BLOCKS | 
+| 0x800124 | 24 | NOTYPE | TC_sHEAPMGR_ss_MYMEMORYMA | 
+| 0x80013c | 128 | NOTYPE | __fpc_initialheap | 
+| 0x80013c | 0 | NOTYPE | __data_end | 
+| 0x80013c | 0 | NOTYPE | __bss_start | 
+| 0x80013c | 0 | NOTYPE | _edata | 
+| 0x8001bc | 4 | NOTYPE | operatingsystem_result | 
+| 0x8001c0 | 2 | NOTYPE | U_sSYSTEM_ss_STACKBOTTOM | 
+| 0x8001c2 | 2 | NOTYPE | U_sSYSTEM_ss_STACKLENGTH | 
+| 0x8001c4 | 1 | NOTYPE | U_sSYSTEM_ss_RETURNNILIFG | 
+| 0x8001c5 | 0 | NOTYPE | __bss_end | 
+| 0x8001c5 | 0 | NOTYPE | _end | 
 
 Some observation: 
 1. The heap (___fpc_initialheap_) is inside the .bss section, unlike [avr-libc](https://www.nongnu.org/avr-libc/user-manual/malloc.html) which typically places the heap after the .bss section.
@@ -141,19 +134,18 @@ begin
   avr_sleep;
 end.
 ```
-
+Compile program with stack checking enabled (_-Ct_). No output is generated. Debugging in Lazarus shows a stack error when reportMemStats is called.  Compile program without stack checking so that the rest of the code in reportMemStats can run.
 Output:
 ```
-Heap start: 0x01EA.
+Heap start: 0x01DE.
 Heap size: 0x0080.
-Heap end: 0x026A.
-__bss_end: 0x0279.
-StackBottom: 0x0000.
+Heap end: 0x025E.
+__bss_end: 0x0267.
+StackBottom: 0xFC00.
 Stack max length: 0x0400.
 Stack top: 0x08FF.
-Overlap between StackBottom and .bss detected.
 ```
-_StackBottom_ defaults to 0 if the RTL was compiled without _-SfSTACKCHECK_. Recompile RTL after adding _-SfSTACKCHECK_ to /rtl/embedded/system.cfg in the CPUAVR define block (and optionally specify _OPT=-g -gw3_ when building the RTL using make to add debug info for stepping through the RTL code).  Recompile simple.lpr (with _-Ct_) and run through simavr - no output. Debugging inside Lazarus shows that a stack error gets generated at the start of _reportMemStats_. Stepping through the RTL reveals the actual stack checking code: 
+_StackBottom_ defaults to a strange value beyond physical memory. Stepping through the RTL reveals the actual stack checking code: 
 ```pascal
 procedure fpc_stackcheck(stack_size:SizeUInt);[public,alias:'FPC_STACKCHECK']; compilerproc;
 var
@@ -173,7 +165,7 @@ begin
    end;
 end;
 ```
-_fpc_stackcheck_ get inserted at the start of function/procedure calls to check whether the current stack pointer is above the predefined stack bottom (variable _StackBottom_).  Parameter _stack_size_ is unused.  The current stack pointer should be returned by function _Sptr_, an architecture dependent function, for AVR defined in /rt/avr/avr.inc.  Surprisingly, this is an empty function:
+_fpc_stackcheck_ get inserted at the start of function/procedure calls to check whether the current stack pointer is above the predefined stack bottom (variable _StackBottom_).  Parameter _stack_size_ is unused (but it falls through as the return value of empty function _Sptr_, see below).  The current stack pointer should be returned by function _Sptr_, an architecture dependent function, for AVR defined in /rt/avr/avr.inc.  Surprisingly, this is an empty function:
 ```pascal
 {$define FPC_SYSTEM_HAS_SPTR}
 Function Sptr : pointer;assembler;
@@ -190,38 +182,9 @@ _STACK_MARGIN_ is defined as a constant with value of 16384 in system.inc., _Sta
 
   StackBottom := initialstkptr - initialstklen;
 ```
-_initialstklen_ is mapped to an external symbol (for embedded it is emitted in /compiler/ngenutil.pas). Let's see if there are new symbols in SRAM after enabling stack checking:
+_initialstklen_ is mapped to an external symbol (for embedded it is emitted in /compiler/ngenutil.pas). Searching through all symbols for _stk_ or _stack_ revealed __stack_top_ with an offset of 0x8FF, which is exactly the end of the SRAM map (well, minus the 0x80000 to indicate it is located in SRAM) and the start of the stack. 
 
-| Offset | Size | Bind | Name | 
-| --- | --- | --- | --- |
-| 0x800100 | 0 | SECTION | __data_start | 
-| 0x800100 | 0 | NOTYPE | __data_start | 
-| 0x800100 | 2 | NOTYPE | __stklen | 
-| 0x800102 | 2 | NOTYPE | __heapsize | 
-| 0x800104 | 2 | NOTYPE | TC_sSYSTEM_ss_ERRORADDR | 
-| 0x800106 | 2 | NOTYPE | TC_sSYSTEM_ss_ERRORCODE | 
-| 0x800108 | 1 | NOTYPE | TC_sSYSTEM_ss_STACKERROR | 
-| 0x800109 | 2 | NOTYPE | TC_sSYSTEM_ss_ERRORPROC | 
-| 0x80010b | 2 | NOTYPE | TC_sSYSTEM_ss_EXCEPTPROC | 
-| 0x80010d | 2 | NOTYPE | TC_sSYSTEM_ss_RAISEPROC | 
-| 0x80010f | 4 | NOTYPE | TC_sSYSTEM_ss_RAISEMAXFRA | 
-| 0x800113 | 2 | NOTYPE | FPC_ERRORBASE | 
-| 0x800115 | 24 | NOTYPE | FPC_SYSTEM_MEMORYMANAGER | 
-| 0x80012d | 2 | NOTYPE | TC_sHEAPMGR_ss_BLOCKS | 
-| 0x80012f | 24 | NOTYPE | TC_sHEAPMGR_ss_MYMEMORYMA | 
-| 0x800147 | 16 | NOTYPE | _sSIMPLEs_Ld1 | 
-| 0x800157 | 14 | NOTYPE | _sSIMPLEs_Ld2 | 
-| 0x800165 | 15 | NOTYPE | _sSIMPLEs_Ld3 | 
-| 0x800174 | 17 | NOTYPE | _sSIMPLEs_Ld4 | 
-| 0x800185 | 48 | NOTYPE | _sSIMPLEs_Ld5 | 
-| 0x8001b6 | 0 | SECTION | __heapsize | 
-| 0x8001b6 | 128 | NOTYPE | __fpc_initialheap | 
-| 0x8001b6 | 0 | NOTYPE | __data_end | 
-| 0x8001b6 | 0 | NOTYPE | __bss_start | 
-| 0x8001b6 | 0 | NOTYPE | _edata | 
-| 0x800236 | 4 | NOTYPE | operatingsystem_result | 
-
-No __stklen_ evident.  Searching through all symbols for _stk_ or _stack_ revealed __stack_top_ with an offset of 0x8FF, which is exactly the end of the SRAM map (well, minus the 0x80000 to indicate it is located in SRAM) and the start of the stack. So far the following issues were identified:
+So far the following issues were identified:
 * Function _Sptr_ is empty so doesn't actually return the current stack pointer.
 * Correct calculation of _StackBottom_ requires that _initialstkptr_ point to the top of the stack but instead gets initialized to nil.
 * The constant _STACK_MARGIN_ is too large in comparison to typical AVR controller memory sizes (0 - 8 KiB) to be practical.  The issues related to choosing a fixed value for this margin is discussed further down.
@@ -264,7 +227,8 @@ I made the following changes to the RTL to try and fix these issues:
 +++ b/rtl/avr/avr.inc
 @@ -98,6 +98,8 @@ function get_caller_frame(framebp:pointer;addr:pointer=nil):pointer;assembler;
  {$define FPC_SYSTEM_HAS_SPTR}
- Function Sptr : pointer;assembler;
+- Function Sptr : pointer;assembler;
++ Function Sptr : pointer; assembler; nostackframe;
    asm
 +    in r24, 0x3d
 +    in r25, 0x3e
@@ -293,6 +257,17 @@ Stack top: 0x08FF.
 ```
 But what if one doesn't require a massive stack?  A few non-recursive function/procedure calls without strings or other large local variables doesn't need much.  Unfortunately (for embedded controllers with little memory) the stack length can only be specified in 1 KiB multiples.  So heap safeguarding using stack checking would be very awkward.  Although _STACK_MARGIN_ would allow for a buffer between the actual stack end and heap data, it is a compile time constant so its value cannot be adjusted for arbitrary scenarios.
 
+Now lets try to trigger a stack overflow on purpose.  One way to force a stack overlfow is to via recursion.  Below is a simple function that performs a recursive sum on the input parameter:
+```
+function recursiveSum(i: word): word;
+begin
+  if i > 0 then
+    result := i + recursiveSum(i-1)
+  else
+    result := 0;
+end;
+```
+This function will occupy 4 bytes of stack space per call (2 bytes for PC and 2 bytes for variable i).  The calls to _fpc_stackcheck_ and Sptr both add 2 bytes each.  In total this function will push the stack at the point of the stack check to (n+1)*4 + 4 bytes.  To fill the stack limit requires 1024 - 32 = 992 bytes, which can be achieved in n = (992)/4 - 1 = 246 calls.  To get a stack error one should therefore call _recursiveSum(247)_
 The stack length and heap size defaults to the following if no settings are provided by the user:  
 Default heap size = 128 bytes  
 Default stack length = 1024 bytes  
