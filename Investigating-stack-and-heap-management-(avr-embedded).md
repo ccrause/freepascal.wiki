@@ -313,8 +313,8 @@ begin
   UDR0 := ord(' ');
   UDR0 := ord('0');
   UDR0 := ord('x');
-  printByteAsHex(ErrNo and $FF);
   printByteAsHex((ErrNo shr 8) and $FF);
+  printByteAsHex(ErrNo and $FF);
   UDR0 := 10;
   avr_sleep;  // quit simavr
 end;
@@ -329,8 +329,7 @@ begin
   avr_sleep;
 end.
 ```
-Th recursiveSum function will occupy 4 bytes of stack space per call (2 bytes for PC and 2 bytes for variable i).  The calls to _fpc_stackcheck_ and Sptr both add 2 bytes each.  In total this function will push the stack at the point of the stack check to (n+1)*4 + 4 bytes.  To fill the stack limit requires 1024 - 32 = 992 bytes, which can be achieved in n = (992)/4 - 1 = 246 calls.  Output for _recursiveSum(246)_: `ERR 0xCA00.' Output for _recursiveSum(245)_: `75B7.` or 30135 in decimal (the correct answer according to the general formula n(n+1)/2).
-
+Th recursiveSum function will occupy 4 bytes of stack space per call (2 bytes for PC and 2 bytes for variable i).  The calls to _fpc_stackcheck_ and Sptr both add 2 bytes each.  In total this function will push the stack at the point of the stack check to (n+1)*4 + 4 bytes.  To fill the stack limit requires 1024 - 32 = 992 bytes, which can be achieved in n = (992)/4 - 1 = 246 calls.  Output for _recursiveSum(246)_: `ERR 00CA.` or 202, the expected error in decimal. Output for _recursiveSum(245)_: `75B7.` or 30135 in decimal (the correct answer according to the general formula n(n+1)/2).
 
 The stack length and heap size defaults to the following if no settings are provided by the user:  
 Default heap size = 128 bytes  
@@ -361,9 +360,7 @@ One could potentially reduce stack space usage for "simple" interrupt routines b
 
 A general estimate for function/procedure stack requirements is next to impossible because local variables declared as shortstring or any other array type will end up on the stack.
 
-It is probably fair to say that it is impossible to get a one size fits all general estimate for _STACK_MARGIN_, other that it should probably be more that 17 bytes.  I have used 32 bytes in this modification of the RTL.  This constant could be changed to a variable which is user assignable, but this will increase the code size of _fpc_stackcheck_.  Perhaps a compiler option similar to -Cs so that the user can specify a per project safety margin?
+It is probably fair to say that it is impossible to get a one size fits all general estimate for _STACK_MARGIN_, other that it should probably be more that 17 bytes.  I have used 32 bytes in this modification of the RTL.  This constant could be changed to a variable which is user assignable, but this will increase the code size of _fpc_stackcheck_.  Perhaps a compiler option similar to -Cs would be useful in the embedded world so that the user can specify a per project safety margin?
 
 ## _StackBottom_ initialization
-_StackBottom_ is only initialized if the RTL is compiled with stack checking support (or more precisely the system unit). This means either the RTL is compiled with -SfSTACKCHECK to make stack checking work and this also add stack checking to RTL functions, or stack checking doesn't work properly at all.
-
-An alternative could be to remove the _{$ifdef FPC_HAS_FEATURE}_ checks around the code that define the values of _StackLength_ and _StackBottom_.  This would imply that the needed information is available for stack checking in user code and the RTL can function without stack checking.
+_StackBottom_ is only initialized if the RTL is compiled with stack checking support (or more precisely the system unit). An alternative could be to remove the _{$ifdef FPC_HAS_FEATURE}_ checks around the code that define the values of _StackLength_ and _StackBottom_.  This would imply that the needed information is available for stack checking in user code and the RTL can function without stack checking at the expense of adding 2 bytes to flash and 2 bytes to SRAM. Note for further thought: could potentially place this information in a separate data section which could be discarded by the linker if not referenced?
