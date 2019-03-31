@@ -224,7 +224,7 @@ _initialstklen_ is mapped to an external symbol (for embedded it is emitted in /
 No __stklen_ evident.  Searching through all symbols for _stk_ or _stack_ revealed __stack_top_ with an offset of 0x8FF, which is exactly the end of the SRAM map (well, minus the 0x80000 to indicate it is located in SRAM) and the start of the stack. So far the following issues were identified:
 * Function _Sptr_ is empty so doesn't actually return the current stack pointer.
 * Correct calculation of _StackBottom_ requires that _initialstkptr_ point to the top of the stack but instead gets initialized to nil.
-* The constant _STACK_MARGIN_ is too large in comparison to typical AVR controller memory sizes (0 - 8 KiB) to be practical.
+* The constant _STACK_MARGIN_ is too large in comparison to typical AVR controller memory sizes (0 - 8 KiB) to be practical.  The issues related to choosing a fixed value for this margin is discussed further down.
 
 I made the following changes to the RTL to try and fix these issues:
 ```diff
@@ -257,7 +257,7 @@ I made the following changes to the RTL to try and fix these issues:
  
  const
 -  STACK_MARGIN = 16384;    { Stack size margin for stack checking }
-+  STACK_MARGIN = {$ifdef CPUAVR}16{$else}16384{$endif};    { Stack size margin for stack checking }
++  STACK_MARGIN = {$ifdef CPUAVR}32{$else}16384{$endif};    { Stack size margin for stack checking }
  { Random / Randomize constants }
 
 --- a/rtl/avr/avr.inc
@@ -313,6 +313,16 @@ Currently _fpc_stackcheck_ is insert just after the the stack of a new function/
 An interrupt can occur at virtually any time.  The stack frame of an interrupt handler could therefore be created right after _fpc_stackcheck_, hence the use of a _STACK_MARGIN_ in _fpc_stackcheck_.  In the current compiler insertion point this margin needs to allow (if no further code flow analysis is available) for the stack frames of both the largest callable function/procedure and interrupt handler.
 
 If the stack checking is done before the prologue, then only the size of the current to be created stack and the largest interrupt handler stack need to be available to determine whether there is a risk of stack collision.
+
+To form an estimate, consider the following cases:
+1. Empty interrupt handler with nostackframe (thus assembler) and with/without stack checking - interrupt pushes PC (2 bytes) + r0, r1 & SREG = 5 bytes of stack.
+2. Empty interrupt handler with stack checking (-O1, -O2, -O3) = 2 (SP) + 15 = 17 bytes
+
+One could potentially reduce stack space usage for "simple" interrupt routines by disabling stack checking explicitly using `{$S-}`.
+
+A general estimate for function/procedure stack requirements is next to impossible because local variables declared as shortstring or any other array type will end up on the stack.
+
+It is probably fair to say that it is impossible to get a one size fits all general estimate for _STACK_MARGIN_, other that it should probably be more that 17 bytes.  I have used 32 bytes in this modification of the RTL.  This constant could be changed to a variable which is user assignable, but this will increase the code size of _fpc_stackcheck_.  Perhaps a compiler option similar to -Cs so that the user can specify a per project safety margin?
 
 ## _StackBottom_ initialization
 _StackBottom_ is only initialized if the RTL is compiled with stack checking support. This means either the RTL is compiled with -SfSTACKCHECK to make stack checking work and this also add stack checking to RTL functions, or stack checking doesn't work properly at all.
