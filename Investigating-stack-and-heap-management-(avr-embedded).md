@@ -332,8 +332,11 @@ end.
 Th recursiveSum function will occupy 4 bytes of stack space per call (2 bytes for PC and 2 bytes for variable i).  The calls to _fpc_stackcheck_ and Sptr both add 2 bytes each.  In total this function will push the stack at the point of the stack check to (n+1)*4 + 4 bytes.  To fill the stack limit requires 1024 - 32 = 992 bytes, which can be achieved in n = (992)/4 - 1 = 246 calls.  Output for _recursiveSum(246)_: `ERR 00CA.` or 202, the expected error in decimal. Output for _recursiveSum(245)_: `75B7.` or 30135 in decimal (the correct answer according to the general formula n(n+1)/2).
 
 The stack length and heap size defaults to the following if no settings are provided by the user:  
-Default heap size = 128 bytes  
-Default stack length = 1024 bytes  
+## Heap size
+Defaults to 128 bytes as set in /compiler/options.pas line 3785. Minimum value of 32 enforced in /compiler/options.pas line 1248.
+
+## Stack length
+Defaults to 1024 bytes as set in /compiler/systems/i_embed.pas line . Minimum value of 1024 enforced in /compiler/options.pas line 1383. 
 
 # Musings
 ## _fpc_stackcheck_ optimization?
