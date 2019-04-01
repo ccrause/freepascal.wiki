@@ -257,7 +257,7 @@ Stack top: 0x08FF.
 ```
 But what if one doesn't require a massive stack?  A few non-recursive function/procedure calls without strings or other large local variables doesn't need much.  Unfortunately (for embedded controllers with little memory) the stack length can only be specified in 1 KiB multiples.  So heap safeguarding using stack checking would be very awkward.  Although _STACK_MARGIN_ would allow for a buffer between the actual stack end and heap data, it is a compile time constant so its value cannot be adjusted for arbitrary scenarios.
 
-Now lets try to trigger a stack overflow on purpose.  One way to force a stack overflow is via deep recursion.  Below is a simple function display runtime error numbers and a function that performs a recursive sum on the input parameter:
+Now lets try to trigger a stack overflow on purpose.  One way to force a stack overflow is via deep recursion.  Below is a simple function to display runtime error numbers and a function that performs a recursive sum on the input parameter:
 ```
 program simple;
 
@@ -318,6 +318,7 @@ begin
   UDR0 := 10;
   avr_sleep;  // quit simavr
 end;
+{$pop}
 
 var
   ans: word;
@@ -329,7 +330,7 @@ begin
   avr_sleep;
 end.
 ```
-Th recursiveSum function will occupy 4 bytes of stack space per call (2 bytes for PC and 2 bytes for variable i).  The calls to _fpc_stackcheck_ and Sptr both add 2 bytes each.  In total this function will push the stack at the point of the stack check to (n+1)*4 + 4 bytes.  To fill the stack limit requires 1024 - 32 = 992 bytes, which can be achieved in n = (992)/4 - 1 = 246 calls.  Output for _recursiveSum(246)_: `ERR 00CA.` or 202, the expected error in decimal. Output for _recursiveSum(245)_: `75B7.` or 30135 in decimal (the correct answer according to the general formula n(n+1)/2).
+The recursiveSum function will occupy 4 bytes of stack space per call (2 bytes for PC and 2 bytes for variable i).  The calls to _fpc_stackcheck_ and Sptr both add 2 bytes each.  In total this function will push the stack at the point of the stack check to (n+1)*4 + 4 bytes.  To fill the stack limit requires 1024 - 32 = 992 bytes, which can be achieved in n = (992)/4 - 1 = 246 calls.  Output for _recursiveSum(246)_: `ERR 00CA.` or 202, the expected error in decimal. Output for _recursiveSum(245)_: `75B7.` or 30135 in decimal (the correct answer according to the general formula n(n+1)/2).
 
 # Defaults
 ## Heap size
