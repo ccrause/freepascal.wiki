@@ -220,7 +220,7 @@ I made the following changes to the RTL to try and fix these issues:
  
  const
 -  STACK_MARGIN = 16384;    { Stack size margin for stack checking }
-+  STACK_MARGIN = {$ifdef CPUAVR}32{$else}16384{$endif};    { Stack size margin for stack checking }
++  STACK_MARGIN = {$ifdef CPUAVR}64{$else}16384{$endif};    { Stack size margin for stack checking }
  { Random / Randomize constants }
 
 --- a/rtl/avr/avr.inc
@@ -351,7 +351,7 @@ In the current implementation above (for AVR specifically) note that _STACK_MARG
 ## _fpc_stackcheck_ insertion point
 Currently _fpc_stackcheck_ is insert just after the the stack of a new function/procedure has been constructed.  If an actual stack collision could happen, data would be lost by the time the collision is detected. If _fpc_stackcheck_ is inserted before the prologue and the stack size of the function/procedure is available then a preventative check can be done.
 
-## Estimating suggested value for _STACK_MARGIN_
+## Estimating value for _STACK_MARGIN_
 An interrupt can occur at virtually any time.  The stack frame of an interrupt handler could therefore be created right after _fpc_stackcheck_, hence the use of a _STACK_MARGIN_ in _fpc_stackcheck_.  In the current compiler insertion point this margin needs to allow (if no further code flow analysis is available) for the stack frames of both the largest callable function/procedure and interrupt handler.
 
 If the stack checking is done before the prologue, then only the size of the current to be created stack and the largest interrupt handler stack need to be available to determine whether there is a risk of stack collision.
@@ -359,12 +359,13 @@ If the stack checking is done before the prologue, then only the size of the cur
 To form an estimate, consider the following cases:
 1. Empty interrupt handler with nostackframe (thus assembler) and with/without stack checking - interrupt pushes PC (2 bytes) + r0, r1 & SREG = 5 bytes of stack.
 2. Empty interrupt handler with stack checking (-O1, -O2, -O3) = 2 (SP) + 15 = 17 bytes
+3. Stack error detected and call to error user ErrorProc should work.  Stack space used from point of calling _fpc_stackcheck_ until code has entered user ErrorProc takes 40 bytes stack space.  The user ErrorProc may need to call further functions to e.g. log error to EEPROM or UART so a little extra stack space may be required.
 
 One could potentially reduce stack space usage for "simple" interrupt routines by disabling stack checking explicitly using `{$S-}`.
 
 A general estimate for function/procedure stack requirements is next to impossible because local variables declared as shortstring or any other array type will end up on the stack.
 
-It is probably fair to say that it is impossible to get a one size fits all general estimate for _STACK_MARGIN_, other that it should probably be more that 17 bytes.  I have used 32 bytes in this modification of the RTL.  This constant could be changed to a variable which is user assignable, but this will increase the code size of _fpc_stackcheck_.  Perhaps a compiler option similar to -Cs would be useful in the embedded world so that the user can specify a per project safety margin?
+It is probably fair to say that it is impossible to get a one size fits all general estimate for _STACK_MARGIN_, other that it should probably be more that 17 + 40 bytes.  I have used 64 bytes in this modification of the RTL.  This constant could be changed to a variable which is user assignable, but this will increase the code size of _fpc_stackcheck_.  Perhaps a compiler option similar to -Cs would be useful in the embedded world so that the user can specify a per project safety margin?
 
 ## _StackBottom_ initialization
 _StackBottom_ is only initialized if the RTL is compiled with stack checking support (or more precisely the system unit). An alternative could be to remove the _{$ifdef FPC_HAS_FEATURE}_ checks around the code that define the values of _StackLength_ and _StackBottom_.  This would imply that the needed information is available for stack checking in user code and the RTL can function without stack checking at the expense of adding 2 bytes to flash and 2 bytes to SRAM. Note for further thought: could potentially place this information in a separate data section which could be discarded by the linker if not referenced?
