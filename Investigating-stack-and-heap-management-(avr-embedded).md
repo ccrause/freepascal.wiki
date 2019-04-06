@@ -330,7 +330,7 @@ begin
   avr_sleep;
 end.
 ```
-The recursiveSum function will occupy 4 bytes of stack space per call (2 bytes for PC and 2 bytes for variable i).  The calls to _fpc_stackcheck_ and Sptr both add 2 bytes each.  In total this function will push the stack at the point of the stack check to (n+1)*4 + 4 bytes.  To fill the stack limit requires 1024 - 32 = 992 bytes, which can be achieved in n = (992)/4 - 1 = 246 calls.  Output for _recursiveSum(246)_: `ERR 00CA.` or 202, the expected error in decimal. Output for _recursiveSum(245)_: `75B7.` or 30135 in decimal (the correct answer according to the general formula n(n+1)/2).
+The recursiveSum function will occupy 4 bytes of stack space per call (2 bytes for PC and 2 bytes for variable i).  The calls to _fpc_stackcheck_ and Sptr both add 2 bytes each.  In total this function will push the stack at the point of the stack check to (n+1)*4 + 4 bytes.  To fill the stack limit requires 1024 - 64 = 960 bytes, which can be achieved in n = (960 - 4)/4 - 1 = 238 calls.  Output for _recursiveSum(238)_: `ERR 00CA.` or 202, the expected error in decimal. Output for _recursiveSum(237)_: `6E2B.` or 28203 in decimal (the correct answer according to the general formula n(n+1)/2).
 
 # Defaults
 ## Heap size
