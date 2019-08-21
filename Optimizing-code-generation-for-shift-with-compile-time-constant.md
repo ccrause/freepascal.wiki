@@ -37,13 +37,10 @@ This can be converted to the following byte move sequence:
   // load value into registers
   lds R20, addr(v)
   lds R21, addr(v)+1
-  // set hi8(r) = lo8(v)
-  mov R21, R20
-  // set lo8(r) = 0
-  ldi R20, 0
-  sts addr(r), R20
-  sts addr(r)+1, R21
+  sts addr(r), R1
+  sts addr(r)+1, R20
 ```
+This collapses to zero cost shift, all the work is done during the storing of the result to memory (which has to be done anyway).
 
 ### Improvement 2
 The generic loop requires 7 instructions (for 16 bit operands) in addition to the load/save instructions.  In general a single shift (no loop overhead) takes two instructions (shl + rol), unrolling the shift loop makes sense if the bit shift distance is less than 4.  Example:
@@ -72,14 +69,8 @@ Can be transformed to the following instructions which is shorter than the loop 
 ``` // load value into registers
   lds R20, addr(v)
   lds R21, addr(v)+1
-  // set hi8(r) = lo8(v)
-  mov R21, R20
-  // set lo8(r) = 0
-  ldi R20, 0  
-  // Now shift by 1 bit position
-  lsl R20
-  rol R21
-  sts addr(r), R20
-  sts addr(r)+1, R21
+  lsl R21
+  sts addr(r), R21
+  sts addr(r)+1, R1
 ```
-The result is 4 instructions with no loop and no loop counter register, an obvious saving both in generated code size and execution speed.
+The result is 1 instruction with no loop and no loop counter register, an obvious saving both in generated code size and execution speed.
