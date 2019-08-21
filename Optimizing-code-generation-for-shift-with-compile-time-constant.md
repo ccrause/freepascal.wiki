@@ -46,7 +46,7 @@ This can be converted to the following byte move sequence:
 ```
 
 ### Improvement 2
-The generic loop requires 6 instructions (for 16 bit operands) in addition to the load/save instructions.  In general a single shift (no loop overhead) takes two instructions (shl + rol), unrolling the shift loop makes sense if the bit shift distance is less than 4.  Example:
+The generic loop requires 7 instructions (for 16 bit operands) in addition to the load/save instructions.  In general a single shift (no loop overhead) takes two instructions (shl + rol), unrolling the shift loop makes sense if the bit shift distance is less than 4.  Example:
 ```
   r := v shl 2;
 ```
@@ -62,3 +62,26 @@ Can be transformed to the following instructions which is shorter than the loop 
   sts addr(r)+1, R21
 ```
 Another advantage is the elimination of a register for storing the shift counter.
+
+### Improvement 3
+Combine improvements 1 & 2, for example when the shift value is larger than 8:
+```
+  r := v shl 9;
+```
+Can be transformed to the following instructions which is shorter than the loop version:
+``` // load value into registers
+  lds R20, addr(v)
+  lds R21, addr(v)+1
+  // set hi8(r) = lo8(v)
+  mov R21, R20
+  // set lo8(r) = 0
+  ldi R20, 0  
+  // Now shift by 1 bit position
+  lsl R20
+  rol R21
+  lsl R20
+  rol R21
+  sts addr(r), R20
+  sts addr(r)+1, R21
+```
+The result is 6 instructions with no loop and no loop counter register.
