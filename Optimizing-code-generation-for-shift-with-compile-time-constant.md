@@ -79,9 +79,7 @@ Can be transformed to the following instructions which is shorter than the loop 
   // Now shift by 1 bit position
   lsl R20
   rol R21
-  lsl R20
-  rol R21
   sts addr(r), R20
   sts addr(r)+1, R21
 ```
-The result is 6 instructions with no loop and no loop counter register.
+The result is 4 instructions with no loop and no loop counter register, an obvious saving both in generated code size and execution speed.
