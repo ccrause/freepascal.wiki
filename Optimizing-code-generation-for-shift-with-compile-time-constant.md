@@ -61,3 +61,4 @@ Can be transformed to the following instructions which is shorter than the loop 
   sts addr(r), R20
   sts addr(r)+1, R21
 ```
+Another advantage is the elimination of a register for storing the shift counter.
