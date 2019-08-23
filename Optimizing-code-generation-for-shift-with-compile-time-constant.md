@@ -9,59 +9,44 @@ var r, v: word;
   r := v shl x;
 ```
 
-The following instructions represent the generic algorithm for shifting:
-``` // load value into registers
-  lds R20, addr(v)
-  lds R21, addr(v)+1
-  // Load number of bits to shift by
-  ldi R18, x // x is a compile time constant
-  // If shift by 0, jump to end of shift loop
+The following instructions represent the generic algorithm for shifting 16 bit value:
+```
+  lds R20, (v)
+  lds R21, (v+1)
+  ldi R18, x
   tst R18
   breq l2
 l1:
   lsl R20
   rol R21
   dec R18
-  brne l1   // until R16 = 0
-l2: // store result
-  sts addr(r), R20
-  sts addr(r)+1, R21
+  brne l1  
+l2:
+  sts (r), R20
+  sts (r+1), R21
 ```
-### Improvement 1
-If the shift distance x is a multiple of 8 (i.e. byte size) then the bit shift operation can be converted to a byte move equivalent.  Example:
+### Improvement 1 - byte move with bit loop
+If the shift distance x is a multiple of 8 (i.e. byte size) then the bit shift operation can be converted to a byte move equivalent.  The remaining bit shift portion is `x mod 8` positions are then shifted by the previous loop.  Note that since the shift value is known at compile time, so the compiler can omit the test for zero and jmp, since the whole loop can be omitted by the compiler if that is the case. Example:
 ```
-  r := v shl 8;
+  r := v shl 15;
 ```
 This can be converted to the following byte move sequence:
 ```
-  // load value into registers
-  lds R20, addr(v)
-  lds R21, addr(v)+1
-  sts addr(r), R1
-  sts addr(r)+1, R20
-```
-This collapses to zero cost shift, all the work is done during the storing of the result to memory (which has to be done anyway).
-
-### Improvement 2
-The generic loop requires 7 instructions (for 16 bit operands) in addition to the load/save instructions.  In general a single shift (no loop overhead) takes two instructions (shl + rol), unrolling the shift loop makes sense if the bit shift distance is less than 4.  Example:
-```
-  r := v shl 2;
-```
-Can be transformed to the following instructions which is shorter than the loop version:
-``` // load value into registers
-  lds R20, addr(v)
-  lds R21, addr(v)+1
+  lds R20, (v)
+  lds R21, (v+1)
+  ldi R18, 7 // 15 mod 8
+l1:
   lsl R20
-  rol R21
-  lsl R20
-  rol R21
-  sts addr(r), R20
-  sts addr(r)+1, R21
+  dec R18
+  brne l1  
+  sts (r), R0
+  sts (r+1), R20
 ```
-Another advantage is the elimination of a register for storing the shift counter.
+The code size for this (excluding memory access) can be expressed as s1 = 5 + sizeof(v) - (x mod 8).
+The execution cycles (excluding memory access) can be expressed as t1 = 4*(sizeof(v) - (x mod 8) + 2)
 
-### Improvement 3
-Combine improvements 1 & 2, for example when the shift value is larger than 8:
+### Improvement 2 - Byte move with shift loop unrolling
+Unrolling the shift loop above eliminates the loop management overhead, so at low shift values this can generate more compact code.  Example:
 ```
   r := v shl 9;
 ```
@@ -69,8 +54,12 @@ Can be transformed to the following instructions which is shorter than the loop 
 ``` // load value into registers
   lds R20, addr(v)
   lds R21, addr(v)+1
-  lsl R21
-  sts addr(r), R21
-  sts addr(r)+1, R1
+  lsl R20
+  sts addr(r), R1
+  sts addr(r)+1, R20
 ```
-The result is 1 instruction with no loop and no loop counter register, an obvious saving both in generated code size and execution speed.
+The code size for this (excluding memory access) can be expressed as (x mod 8)*(sizeof(v) - (x mod 8)).
+The execution cycles (excluding memory access) can be expressed as s2 = 4*(sizeof(v) - (x mod 8) + 2)
+
+
+### How to select "best" code algorithm
