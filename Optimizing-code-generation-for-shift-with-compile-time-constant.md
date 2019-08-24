@@ -88,7 +88,7 @@ The generated code sizes for different shift values _x_ are shown below.  Note t
  
 On modern complex processors loop unrolling is often justified based on branch elimination.  The AVR8 architecture is not so sophisticated, hence loop unrolling need only be considered as a trade-off between  code size and speed of execution. A tentative proposal is to allow loop unrolling even if the generated code size is larger than the equivalent loop based code if the speed-up satisfies:  
 (s2 - s1) < t1/t2  **[2]**  
-The execution cycles for different shift values _x_ are shown below. The execution cycles satisfying the inequality **[2]** are highlighted in bold. Inequality **[2]** is proposed to select the smallest code size if compiler optimization option -Os is _not_ selected.
+The execution cycles for different shift values _x_ are shown below. The execution cycles satisfying the inequality **[2]** are highlighted in bold. Inequality **[2]** is proposed to select the "best" code if compiler optimization option -Os is _not_ selected.
 
 |	Shift – x	|	Execution cycles – t1	|	Execution cycles – t2
 |	:---:	|	:---:	|	:---:
