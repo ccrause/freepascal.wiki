@@ -42,8 +42,10 @@ l1:
   sts (r), R0
   sts (r+1), R20
 ```
-The code size for this (excluding memory access) can be expressed as s1 = 3 + sizeof(v) - (x div 8).
-The execution cycles (excluding memory access) can be expressed as t1 = (x mod 8)*(sizeof(v) - (x div 8) + 3)
+The code size for this (excluding memory access) can be expressed as:  
+s1 = 3 + sizeof(v) - (x div 8)  
+The execution cycles (excluding memory access) can be expressed as:  
+t1 = (x mod 8)*(sizeof(v) - (x div 8) + 3)
 
 ### Case 2 - Byte move with shift loop unrolling
 Unrolling the shift loop above eliminates the loop management overhead, so at low shift values this can generate more compact code.  Example:
@@ -58,8 +60,10 @@ Can be transformed to the following instructions which is shorter than the loop 
   sts addr(r), R1
   sts addr(r)+1, R20
 ```
-The code size for this (excluding memory access) can be expressed as s2 = (x mod 8)*(sizeof(v) - (x mod 8)).
-The execution cycles (excluding memory access) can be expressed as t2 = s2
+The code size for this (excluding memory access) can be expressed as:  
+s2 = (x mod 8)*(sizeof(v) - (x mod 8))  
+The execution cycles (excluding memory access) can be expressed as:  
+t2 = s2  
 
 ### How to select "best" code algorithm
 The code size and execution time for each possible shift value x for a 16 bit value for the two options above is listed in the table below.  If the only criterion for selection is generated code size then the following inequality can be used to select the most compact code generator for specific values of x:  
