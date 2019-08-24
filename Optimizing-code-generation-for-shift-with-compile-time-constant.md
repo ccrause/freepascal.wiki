@@ -42,7 +42,7 @@ l1:
   sts (r), R0
   sts (r+1), R20
 ```
-The code size for this (excluding memory access) can be expressed as:  
+The code size for this (words, excluding memory access) can be expressed as:  
 s1 = 3 + sizeof(v) - (x div 8)  
 The execution cycles (excluding memory access) can be expressed as:  
 t1 = (x mod 8)*(sizeof(v) - (x div 8) + 3)
@@ -60,7 +60,7 @@ Can be transformed to the following instructions which is shorter than the loop 
   sts addr(r), R1
   sts addr(r)+1, R20
 ```
-The code size for this (excluding memory access) can be expressed as:  
+The code size for this (in words, excluding memory access) can be expressed as:  
 s2 = (x mod 8)*(sizeof(v) - (x mod 8))  
 The execution cycles (excluding memory access) can be expressed as:  
 t2 = s2  
@@ -105,10 +105,10 @@ The execution cycles for different shift values _x_ are shown below. The executi
 |	7	|	**35**	|	14
 |	8	|	\*	|	\*
 |	9	|	4	|	**1**
-|	10	|	7	|	**2**
-|	11	|	10	|	**3**
-|	12	|	13	|	**4**
-|	13	|	16	|	**5**
-|	14	|	19	|	**6**
-|	15	|	22	|	**7**
+|	10	|	8	|	**2**
+|	11	|	12	|	**3**
+|	12	|	16	|	**4**
+|	13	|	20	|	**5**
+|	14	|	24	|	**6**
+|	15	|	28	|	**7**
 
