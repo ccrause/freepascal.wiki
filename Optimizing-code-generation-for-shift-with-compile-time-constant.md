@@ -39,7 +39,7 @@ l1:
   lsl R20
   dec R18
   brne l1  
-  sts (r), R0
+  sts (r), R1  // R1 normally contains 0
   sts (r+1), R20
 ```
 The code size for this (words, excluding memory access) can be expressed as:  
