@@ -26,7 +26,7 @@ l2:
   sts (r+1), R21
 ```
 ### Case 1 - byte move with bit loop
-If the shift distance x is a multiple of 8 (i.e. byte size) then the bit shift operation can be converted to a byte move equivalent.  The remaining bit shift portion is `x mod 8` positions are then shifted by the previous loop.  Note that since the shift value is known at compile time, so the compiler can omit the test for zero and jmp, since the whole loop can be omitted by the compiler if that is the case. Example:
+If the shift distance x is a multiple of 8 (i.e. byte size) then the bit shift operation can be converted to a byte move equivalent.  The remaining bit shift portion is `x mod 8` positions are then shifted by the previous loop.  Note that since the shift value is known at compile time the compiler can omit the test for zero and jmp, since the whole loop can be omitted by the compiler if that is the case. Example:
 ```pascal
   r := v shl 15;
 ```
