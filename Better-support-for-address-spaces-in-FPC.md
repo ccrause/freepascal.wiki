@@ -22,7 +22,8 @@ The general approach is to modify the current a_load_ref_reg, a_load_reg_ref and
 * Associate supported sections with capabilities, such as readonly, read+write. At least the readonly capability should raise an error at declaration if a non-constant variable is located in a readonly section.  Currently an internal error is generated in _a_load_reg_ref_ when a .progmem reference is encountered.
 
 ### Notes
-* Preinitialized variables can also be placed in 
+* Preinitialized variables can also be placed in sections using this syntax: `b: byte = 4; section '.progmem';`
+
 # Xtensa
 Only require _section_ directive support for procedures/functions.
 
