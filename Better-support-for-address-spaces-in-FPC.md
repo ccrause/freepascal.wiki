@@ -17,6 +17,12 @@ Include _section_ directive for procedures/methods so that linker can place mark
 ## AVR
 The general approach is to modify the current a_load_ref_reg, a_load_reg_ref and a_concat_copy code generation methods to force indirect access via the Z pointer if the standard LD/ST instructions cannot be used for access to the address space. The final access code is wrapped in new procedure checkLoadRefReg which selects the appropriate code path to access the address space.  If no section has been specified or the section is not recognized the standard _list.concat(taicpu.op_reg_ref(GetLoad(ref),reg,ref))_ call is made.
 
+### Future improvements
+* Currently the EEPROM read/write code is generated for each access. The code could be wrapped in a compiler proc to reduce code duplication.
+* Associate supported sections with capabilities, such as readonly, read+write. At least the readonly capability should raise an error at declaration if a non-constant variable is located in a readonly section.  Currently an internal error is generated in _a_load_reg_ref_ when a .progmem reference is encountered.
+
+### Notes
+* Preinitialized variables can also be placed in 
 # Xtensa
 Only require _section_ directive support for procedures/functions.
 
