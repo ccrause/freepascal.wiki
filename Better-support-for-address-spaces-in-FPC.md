@@ -23,6 +23,8 @@ The general approach is to modify the current a_load_ref_reg, a_load_reg_ref and
 
 ### Notes
 * Preinitialized variables can also be placed in sections using this syntax: `b: byte = 4; section '.eeprom';
+* Extract EEPROM section data from compiled ELF file: ```avr-objcopy -j .eeprom --set-section-flags=.eeprom="alloc,load" --change-section-lma .eeprom=0 -O ihex sectiontest.elf out.eep```
+* Program EEPROM data using avrdude: ```
  
 # Xtensa
 Only require _section_ directive support for procedures/functions.
