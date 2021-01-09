@@ -23,11 +23,11 @@ The general approach is to modify the current a_load_ref_reg, a_load_reg_ref and
 
 ### Notes
 * Preinitialized variables can also be placed in sections using this syntax: `b: byte = 4; section '.eeprom';
-* Extract EEPROM section data from compiled ELF file: ```avr-objcopy -j .eeprom --set-section-flags=.eeprom="alloc,load" --change-section-lma .eeprom=0 -O ihex sectiontest.elf eeprom.hex```
-* Program EEPROM data using avrdude: ```avrdude -patmega328p -carduino -v -P/dev/ttyUSB0 -b57600 -e -Ueeprom:w:eeprom.hex:i```
+* Extract EEPROM section data from compiled ELF file: ```avr-objcopy -j .eeprom --set-section-flags=.eeprom="alloc,load" --change-section-lma .eeprom=0 -O ihex sectiontest.elf eepromdata.hex```
+* Program EEPROM data using avrdude: ```avrdude -patmega328p -carduino -v -P/dev/ttyUSB0 -b57600 -e -Ueeprom:w:eepromdata.hex:i```
  
 # Xtensa
-Only require _section_ directive support for procedures/functions.
+Only require _section_ directive support for procedures/functions. Data is mapped into unified address space so no modifications are required to access data in various sections.
 
 # Questions to ponder
 1. Should a warning be issued if a section name is not recognized?  This could highlight typing errors such as specifying 'progmem' or 'flash' and not '.progmem' as section name. 
