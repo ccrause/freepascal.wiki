@@ -18,13 +18,13 @@ Include _section_ directive for procedures/methods so that linker can place mark
 The general approach is to modify the current a_load_ref_reg, a_load_reg_ref and a_concat_copy code generation methods to force indirect access via the Z pointer if the standard LD/ST instructions cannot be used for access to the address space. The final access code is wrapped in new procedure checkLoadRefReg which selects the appropriate code path to access the address space.  If no section has been specified or the section is not recognized the standard _list.concat(taicpu.op_reg_ref(GetLoad(ref),reg,ref))_ call is made.
 
 ### Future improvements
-* Currently the EEPROM read/write code is generated for each access. The code could be wrapped in a compiler proc to reduce code duplication.
+* ~Currently the EEPROM read/write code is generated for each access. The code could be wrapped in a compiler proc to reduce code duplication.~ EEPROM access is now provided by controller units in RTL.  This also provides user access to call the EEPROM functionality directly.
 * Associate supported sections with capabilities, such as readonly, read+write. At least the readonly capability should raise an error at declaration if a non-constant variable is located in a readonly section.  Currently an internal error is generated in _a_load_reg_ref_ when a .progmem reference is encountered.
 
 ### Notes
 * Preinitialized variables can also be placed in sections using this syntax: `b: byte = 4; section '.eeprom';
-* Extract EEPROM section data from compiled ELF file: ```avr-objcopy -j .eeprom --set-section-flags=.eeprom="alloc,load" --change-section-lma .eeprom=0 -O ihex sectiontest.elf out.eep```
-* Program EEPROM data using avrdude: ```
+* Extract EEPROM section data from compiled ELF file: ```avr-objcopy -j .eeprom --set-section-flags=.eeprom="alloc,load" --change-section-lma .eeprom=0 -O ihex sectiontest.elf eeprom.hex```
+* Program EEPROM data using avrdude: ```avrdude -patmega328p -carduino -v -P/dev/ttyUSB0 -b57600 -e -Ueeprom:w:eeprom.hex:i```
  
 # Xtensa
 Only require _section_ directive support for procedures/functions.
