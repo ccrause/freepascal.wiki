@@ -17,9 +17,25 @@ Include _section_ directive for procedures/methods so that linker can place mark
 ## AVR
 The general approach is to modify the current a_load_ref_reg, a_load_reg_ref and a_concat_copy code generation methods to force indirect access via the Z pointer if the standard LD/ST instructions cannot be used for access to the address space. The final access code is wrapped in new procedure checkLoadRefReg which selects the appropriate code path to access the address space.  If no section has been specified or the section is not recognized the standard _list.concat(taicpu.op_reg_ref(GetLoad(ref),reg,ref))_ call is made.
 
+New pointer types can be declared with an associated section, also using the variable declaration syntax. Only pointer types (typed and untyped) are allowed.  Section declarations is only allowed for new type definitions, not type aliases.  This is to make overloaded procedure matching fit in with the existing code logic.  Example:  
+```
+type
+  PByteInEEPROM = type PByte; section '.eeprom';
+
+procedure init(val: PByteInEEPROM);
+begin
+  val^ := 42;
+end;
+
+procedure init(val: PByte);
+begin
+  val^ := 42;
+end;
+```
+
 ### Future improvements
 * ~Currently the EEPROM read/write code is generated for each access. The code could be wrapped in a compiler proc to reduce code duplication.~ EEPROM access is now provided by controller units in RTL.  This also provides user access to call the EEPROM functionality directly.
-* Associate supported sections with capabilities, such as readonly, read+write. At least the readonly capability should raise an error at declaration if a non-constant variable is located in a readonly section.  Currently an internal error is generated in _a_load_reg_ref_ when a .progmem reference is encountered.
+* ~Associate supported sections with capabilities, such as readonly, read+write. At least the readonly capability should raise an error at declaration if a non-constant variable is located in a readonly section.~  Currently an internal error is generated in _a_load_reg_ref_ when a .progmem reference is encountered.
 
 ### Notes
 * Preinitialized variables can also be placed in sections using this syntax: `b: byte = 4; section '.eeprom';
