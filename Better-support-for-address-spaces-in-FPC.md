@@ -22,14 +22,14 @@ New pointer types can be declared with an associated section, also using the var
 type
   PByteInEEPROM = type PByte; section '.eeprom';
 
-// This procedure treats _val_ as a pointer to EEPROM memory, generating the appropriate access to write to EEPROM
-procedure init(pval: PByteInEEPROM);
+// This procedure treats pval as a pointer to EEPROM memory, generating the appropriate access to write to EEPROM
+procedure init(pval: PByteInEEPROM); overload;
 begin
   pval^ := 42;
 end;
 
-// This procedure treats _val_ as a pointer to data space (no change from before)
-procedure init(pval: PByte);
+// This procedure treats pval as a pointer to data space (no change from before)
+procedure init(pval: PByte); overload;
 begin
   pval^ := 42;
 end;
