@@ -23,15 +23,15 @@ type
   PByteInEEPROM = type PByte; section '.eeprom';
 
 // This procedure treats _val_ as a pointer to EEPROM memory, generating the appropriate access to write to EEPROM
-procedure init(val: PByteInEEPROM);
+procedure init(pval: PByteInEEPROM);
 begin
-  val^ := 42;
+  pval^ := 42;
 end;
 
 // This procedure treats _val_ as a pointer to data space (no change from before)
-procedure init(val: PByte);
+procedure init(pval: PByte);
 begin
-  val^ := 42;
+  pval^ := 42;
 end;
 ```
 
@@ -48,6 +48,7 @@ begin
   init(@startB);
 end.
 ```
+**This is work in progress, it currrently doesn't work properly across units!**
 
 ### Future improvements
 * ~Currently the EEPROM read/write code is generated for each access. The code could be wrapped in a compiler proc to reduce code duplication.~ EEPROM access is now provided by controller units in RTL.  This also provides user access to call the EEPROM functionality directly.
