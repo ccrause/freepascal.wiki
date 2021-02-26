@@ -24,7 +24,7 @@ and
   // use rb
   // free ra, ra+1
 ```
-* The more complicated load-modify-store sequence similar to the previous point:
+* Optimize the load-modify-store sequence:
 ```
   lds ra,...
   mov rb,ra
