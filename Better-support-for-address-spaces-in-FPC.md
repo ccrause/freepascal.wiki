@@ -15,6 +15,24 @@ Include _section_ directive for procedures/methods so that linker can place mark
 
 # Implementation
 ## AVR
+### Usage
+A variable can be stored in a user specified section as follows (existing functionality):
+```pascal
+var
+  b: byte = 13; section '.eeprom';
+```
+
+Support has been added to the compiler to recognize and handle the section names `.eeprom` and `.progmem`.  This means that a user does not have to take care of loading/storing data in the correct section. For example the following code snippet illustrates how to load a value from EEPROM and use it in a calculation:
+```pascal
+var
+  a: word;
+  b_const: word = 13; section '.eeprom';
+
+begin
+  a := 10*b_const;
+end.
+```
+
 The general approach is to modify the current a_load_ref_reg, a_load_reg_ref and a_concat_copy code generation methods to force indirect access via the Z pointer if the standard LD/ST instructions cannot be used for access to the address space. The final access code is wrapped in new procedure checkLoadRefReg which selects the appropriate code path to access the address space.  If no section has been specified or the section is not recognized the standard _list.concat(taicpu.op_reg_ref(GetLoad(ref),reg,ref))_ call is made.
 
 New pointer types can be declared with an associated section, also using the variable declaration syntax. Only pointer types (typed and untyped) are allowed.  Section declarations are only allowed for new type definitions, not type aliases.  This is to make overloaded procedure matching fit in with the existing code logic.
