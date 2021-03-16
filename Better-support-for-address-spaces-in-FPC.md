@@ -26,32 +26,64 @@ Support has been added to the compiler to recognize and handle the section names
 ```pascal
 var
   a: word;
-  b_const: word = 13; section '.eeprom';
+  b: word = 13; section '.eeprom';
 
 begin
-  a := 10*b_const;
+  a := 10*b;
+end.
+```
+Note that `b` is declared with an initial value, so a section with the value `13` will be created in the generated executable. If the .eeprom section is written to the controller, this value will be loaded on access (if it isn't modified elsewhere).  Writing to variable `b` will result in the assigned value being written to EEPROM.  A variable (more specifically a read-only variable or constant) can be stored in the .progmem section, which will result in the data being stored in text/flash memory. Run time write acces to the .progmem section is not supported.
+
+New types referring to a section can be declared. Section declarations are only allowed for new type definitions, not type aliases.  This is to make overloaded procedure matching fit in with the existing code logic.
+```pascal
+type
+  ByteInEEPROM = type Byte; section '.eeprom';
+
+// This procedure treats val as a reference to EEPROM memory, generating the appropriate access to write to EEPROM
+procedure init(var val: ByteInEEPROM); overload;
+begin
+  val := 42;
+end;
+
+// This procedure treats val as a reference to data space (no change from before)
+procedure init(var val: Byte); overload;
+begin
+  val := 43;
+end;
+
+var
+  x1: byte = 0; section '.eeprom';
+  x2: byte;
+begin
+  init(x1);  // 42 will be written to EEPROM
+  init(x2);  // 43 will be written to RAM or register, depending on optimization level
 end.
 ```
 
-The general approach is to modify the current a_load_ref_reg, a_load_reg_ref and a_concat_copy code generation methods to force indirect access via the Z pointer if the standard LD/ST instructions cannot be used for access to the address space. The final access code is wrapped in new procedure checkLoadRefReg which selects the appropriate code path to access the address space.  If no section has been specified or the section is not recognized the standard _list.concat(taicpu.op_reg_ref(GetLoad(ref),reg,ref))_ call is made.
-
-New pointer types can be declared with an associated section, also using the variable declaration syntax. Only pointer types (typed and untyped) are allowed.  Section declarations are only allowed for new type definitions, not type aliases.  This is to make overloaded procedure matching fit in with the existing code logic.
 ### Section pointer example 
 ```pascal
 type
   PByteInEEPROM = type PByte; section '.eeprom';
 
-// This procedure treats pval as a pointer to EEPROM memory, generating the appropriate access to write to EEPROM
+// This procedure treats val as a reference to EEPROM memory, generating the appropriate access to write to EEPROM
 procedure init(pval: PByteInEEPROM); overload;
 begin
   pval^ := 42;
 end;
 
-// This procedure treats pval as a pointer to data space (no change from before)
+// This procedure treats val as a reference to data space (no change from before)
 procedure init(pval: PByte); overload;
 begin
-  pval^ := 42;
+  pval^ := 43;
 end;
+
+var
+  x1: PByteInEEPROM = 0; 
+  x2: byte;
+begin
+  init(@x1);  // 42 will be written to EEPROM
+  init(@x2);  // 43 will be written to RAM or register, depending on optimization level
+end.
 ```
 
 This allows a user to call procedure _init_ with either a regular pointer pointing to data space or a pointer pointing to EEPROM space:
@@ -68,6 +100,8 @@ begin
 end.
 ```
 **This is work in progress, it currrently doesn't work properly across units!**
+
+The general approach is to modify the current a_load_ref_reg, a_load_reg_ref and a_concat_copy code generation methods to force indirect access via the Z pointer if the standard LD/ST instructions cannot be used for access to the address space. The final access code is wrapped in new procedure checkLoadRefReg which selects the appropriate code path to access the address space.  If no section has been specified or the section is not recognized the standard _list.concat(taicpu.op_reg_ref(GetLoad(ref),reg,ref))_ call is made.
 
 ### Future improvements
 * ~Currently the EEPROM read/write code is generated for each access. The code could be wrapped in a compiler proc to reduce code duplication.~ EEPROM access is now provided by controller units in RTL.  This also provides user access to call the EEPROM functionality directly.
