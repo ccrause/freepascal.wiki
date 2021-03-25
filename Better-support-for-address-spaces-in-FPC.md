@@ -99,16 +99,40 @@ begin
   init(@startB);
 end.
 ```
-**This is work in progress, it currrently doesn't work properly across units!**
-
-The general approach is to modify the current a_load_ref_reg, a_load_reg_ref and a_concat_copy code generation methods to force indirect access via the Z pointer if the standard LD/ST instructions cannot be used for access to the address space. The final access code is wrapped in new procedure checkLoadRefReg which selects the appropriate code path to access the address space.  If no section has been specified or the section is not recognized the standard _list.concat(taicpu.op_reg_ref(GetLoad(ref),reg,ref))_ call is made.
-
-### Future improvements
-* ~Currently the EEPROM read/write code is generated for each access. The code could be wrapped in a compiler proc to reduce code duplication.~ EEPROM access is now provided by controller units in RTL.  This also provides user access to call the EEPROM functionality directly.
-* ~Associate supported sections with capabilities, such as readonly, read+write. At least the readonly capability should raise an error at declaration if a non-constant variable is located in a readonly section.~  Currently an internal error is generated in _a_load_reg_ref_ when a .progmem reference is encountered.
 
 ### Notes
 * Preinitialized variables can also be placed in sections using this syntax: `b: byte = 4; section '.eeprom';
+* String literals in code can be placed in progmem (to reduce RAM storage) by specifying the local switch _stringinprogmem_:
+```
+  {$stringinprogmem+}
+  writeln('Hello world'); // this  string will be directly stored and read from progmem
+```
+* An open array parameter type can also refer to a section by specifying an element type located in a section:
+```
+  type
+    char_eeprom = type char; section '.eeprom';
+
+  procedure Test(cont a: array of char_eeprom); // The values of parameter _a_ will be accessed in eeprom
+```
+
+### The trade-off
+The use of sections to store data should reduce RAM usage, however there is a potential cost to pay for this: it requires extra access code and potential duplication of helper functionality leading to an increase in generated code size. The increase in generated code size can be minimized by:
+* Using only one section per program if the use case allows for this (each section [progmem or eeprom] requires separate access code)
+* Avoid calling the same RTL functions with both RAM based and section based data as this will lead to virtually duplicate functions getting linked in.  An example to **avoid** if possible:
+```
+const 
+  str1: array[0..4] of char = 'Hello';
+  str2: array[0..5] of char = ' world'; section '.progmem';
+
+begin
+  write(str1);
+  write(str2);
+end.
+```
+
+Read access to both progmem and eeprom sections will typically be a little bit slower than normal RAM based access.  Write access to eeprom is much slower, although this should not be much of a concern - eeprom has limited erase/write life so should be written to relatively infrequently. Write access to progmem is not supported and will be flagged by the compiler when an attempt is made to write to the progmem section.
+
+### Random information
 * Extract EEPROM section data from compiled ELF file: ```avr-objcopy -j .eeprom --set-section-flags=.eeprom="alloc,load" --change-section-lma .eeprom=0 -O ihex sectiontest.elf eepromdata.hex```
 * Program EEPROM data using avrdude: ```avrdude -patmega328p -carduino -v -P/dev/ttyUSB0 -b57600 -e -Ueeprom:w:eepromdata.hex:i```
  
