@@ -101,7 +101,7 @@ end.
 ```
 
 ### Notes
-* Preinitialized variables can also be placed in sections using this syntax: `b: byte = 4; section '.eeprom';
+* Preinitialized variables can also be placed in sections using this syntax: `b: byte = 4; section '.eeprom';`
 * String literals in code can be placed in progmem (to reduce RAM storage) by specifying the local switch _stringinprogmem_:
 ```
   {$stringinprogmem+}
