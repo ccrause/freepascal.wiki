@@ -102,6 +102,16 @@ end.
 
 ### Notes
 * Preinitialized variables can also be placed in sections using this syntax: `b: byte = 4; section '.eeprom';`
+* Typed constants can be placed in a section analogous to normal variables:
+```
+const
+  userMsg: array[0..4] of char = 'Hello'; section '.progmem';
+```
+* Untyped constants can also be placed in a section:
+```
+const
+  userMsg: 'Hello'; section '.progmem';
+```
 * String literals in code can be placed in progmem (to reduce RAM storage) by specifying the local switch _stringinprogmem_:
 ```
   {$stringinprogmem+}
@@ -112,9 +122,13 @@ end.
   type
     char_eeprom = type char; section '.eeprom';
 
-  procedure Test(cont a: array of char_eeprom); // The values of parameter _a_ will be accessed in eeprom
+  procedure Test(cont a: array of char_eeprom); // The values of parameter a will be accessed in eeprom
 ```
-
+* Avoid (if possible) the storage of shortstring types in progmem or eeprom as a shortstring type will occupy 257 bytes regardless of the actual number of characters stored in the string. Rather use an array type to specify the exact number of elements to store.  In the example below _msgGreeting_ will only occupy 11 bytes.  The compiler will convert the array of char into a shortstring if required.
+```
+const
+  msgGreeting: array[0..10] of char = 'Hello world'; section '.progmem';
+```
 ### The trade-off
 The use of sections to store data should reduce RAM usage, however there is a potential cost to pay for this: it requires extra access code and potential duplication of helper functionality leading to an increase in generated code size. The increase in generated code size can be minimized by:
 * Using only one section per program if the use case allows for this (each section [progmem or eeprom] requires separate access code)
