@@ -11,7 +11,7 @@ Specifying memory sections for data is possible with the current section support
 # Scope
 Include mapped address support for variables/constants code generation, but only where byte level access is possible. Where access is involved (require more complicated semantics than byte level read or erase/write) it will not be supported. An example is programming of flash (.progmem) on AVR, which require paged erase/write semantics. This type of access should be provided by external functions.
 
-Include _section_ directive for procedures/methods so that linker can place marked code according to linker map.
+Include _section_ directive for procedures/functions so that linker can place marked code according to linker map.
 
 # Implementation
 ## AVR
@@ -145,6 +145,29 @@ end.
 ```
 
 Read access to both progmem and eeprom sections will typically be a little bit slower than normal RAM based access.  Write access to eeprom is much slower, although this should not be much of a concern - eeprom has limited erase/write life so should be written to relatively infrequently. Write access to progmem is not supported and will be flagged by the compiler when an attempt is made to write to the progmem section.
+
+### Section support for procedures
+Support to associate section information with procedures and functions is being developed. To support the different .initN sections requires splitting up the controller startup code to fit into the different init sections. Example:
+```
+program test;
+
+// Store MCU startup status early and set to 0 so that e.g. watchdog resets can be determined
+
+var
+  startupMCUSR: byte; section '.noinit';
+
+// This should be marked noreturn since it should fall through into the next init section
+procedure saveMCUSR; noreturn; section '.init1';
+begin
+  startupMCUSR := MCUSR;
+  MCUSR := 0;
+end;
+
+begin
+  if startupMCUSR = 1 then
+    writeln('Reset cause: Power-on');
+end. 
+```
 
 ### Random information
 * Extract EEPROM section data from compiled ELF file: ```avr-objcopy -j .eeprom --set-section-flags=.eeprom="alloc,load" --change-section-lma .eeprom=0 -O ihex sectiontest.elf eepromdata.hex```
