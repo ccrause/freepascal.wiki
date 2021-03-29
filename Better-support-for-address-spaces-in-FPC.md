@@ -147,7 +147,18 @@ end.
 Read access to both progmem and eeprom sections will typically be a little bit slower than normal RAM based access.  Write access to eeprom is much slower, although this should not be much of a concern - eeprom has limited erase/write life so should be written to relatively infrequently. Write access to progmem is not supported and will be flagged by the compiler when an attempt is made to write to the progmem section.
 
 ### Section support for procedures
-Support to associate section information with procedures and functions is being developed. To support the different .initN sections requires splitting up the controller startup code to fit into the different init sections. Example:
+Support to associate section information with procedures and functions has been implemented. An overview of the startup code and the relevant sections are as follows:
+* entry point - First instruction jumps to the linker provided label `__trampolines_end`. After the jump instruction follows the interrupt vector table. This code is fixed for each controller.
+* Progmem data (if defined) is placed next.  The `__trampolines_end` label points to the first address after this location.
+*  .init0 - not used, available for user code
+*  .init1 - not used, available for user code
+*  .init2 - Code to initialize zero register and stack pointer
+*  .init3 - not used, available for user code
+*  .init4 - Code to copy initialized variables to RAM and zero memory for uninitialized variables.
+*  .init4 - .init8 - not used, available for user code
+* .init9 - Jump to main
+
+Example:
 ```
 program test;
 
