@@ -148,7 +148,7 @@ Read access to both progmem and eeprom sections will typically be a little bit s
 
 ### Section support for procedures
 Support to associate section information with procedures and functions has been implemented. The startup code has been modified (so far only for the avrsim controller) to follow more or less the [avr-libc .initN sections](https://www.nongnu.org/avr-libc/user-manual/mem_sections.html#sec_dot_init):
-* entry point - First instruction jumps to the linker provided label `__trampolines_end`. After the jump instruction follows the interrupt vector table. This code is fixed for each controller.
+* entry point - First instruction jumps to the linker provided label `__trampolines_end`. After the jump instruction follows the interrupt vector table. This code is diferent for each controller.
 * Progmem data (if defined) is placed next.  The `__trampolines_end` label points to the first address after this location.
 *  .init0 - not used, available for user code
 *  .init1 - not used, available for user code
