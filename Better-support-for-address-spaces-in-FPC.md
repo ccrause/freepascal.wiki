@@ -147,7 +147,7 @@ end.
 Read access to both progmem and eeprom sections will typically be a little bit slower than normal RAM based access.  Write access to eeprom is much slower, although this should not be much of a concern - eeprom has limited erase/write life so should be written to relatively infrequently. Write access to progmem is not supported and will be flagged by the compiler when an attempt is made to write to the progmem section.
 
 ### Section support for procedures
-Support to associate section information with procedures and functions has been implemented. The startup code has been modified (so far only for the avrsim controller) to follow more or less the [avr-libc .initN sections](https://www.nongnu.org/avr-libc/user-manual/mem_sections.html):
+Support to associate section information with procedures and functions has been implemented. The startup code has been modified (so far only for the avrsim controller) to follow more or less the [avr-libc .initN sections](https://www.nongnu.org/avr-libc/user-manual/mem_sections.html#sec_dot_init):
 * entry point - First instruction jumps to the linker provided label `__trampolines_end`. After the jump instruction follows the interrupt vector table. This code is fixed for each controller.
 * Progmem data (if defined) is placed next.  The `__trampolines_end` label points to the first address after this location.
 *  .init0 - not used, available for user code
