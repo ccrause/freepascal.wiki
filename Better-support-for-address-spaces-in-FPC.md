@@ -112,9 +112,9 @@ const
 const
   userMsg: 'Hello'; section '.progmem';
 ```
-* String literals in code can be placed in progmem (to reduce RAM storage) by specifying the local switch _stringinprogmem_:
+* String literals in code can be placed in progmem (to reduce RAM storage) by specifying the local switch _literalstringinprogmem_:
 ```
-  {$stringinprogmem+}
+  {$literalstringinprogmem+}
   writeln('Hello world'); // this  string will be directly stored and read from progmem
 ```
 * An open array parameter type can also refer to a section by specifying an element type located in a section:
