@@ -143,8 +143,8 @@ begin
   write(str2);
 end.
 ```
-
-Read access to both progmem and eeprom sections will typically be a little bit slower than normal RAM based access.  Write access to eeprom is much slower, although this should not be much of a concern - eeprom has limited erase/write life so should be written to relatively infrequently. Write access to progmem is not supported and will be flagged by the compiler when an attempt is made to write to the progmem section.
+* Although the use of arrays of char leads to compact storage, in certain use cases the compiler may convert them into shortstrings before further use. In complex expressions temporary shortstrings will be created on the stack which negates some the advantage of not copying an array of char to RAM on startup.
+* Read access to both progmem and eeprom sections will typically be a little bit slower than normal RAM based access.  Write access to eeprom is much slower, although this should not be much of a concern - eeprom has limited erase/write life so should be written to relatively infrequently. Write access to progmem is not supported and will be flagged by the compiler when an attempt is made to write to the progmem section.
 
 ### Section support for procedures
 Support to associate section information with procedures and functions has been implemented. The startup code has been modified (so far only for the avrsim controller) to follow more or less the [avr-libc .initN sections](https://www.nongnu.org/avr-libc/user-manual/mem_sections.html#sec_dot_init):
