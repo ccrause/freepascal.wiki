@@ -112,11 +112,12 @@ const
 const
   userMsg: 'Hello'; section '.progmem';
 ```
-* String literals in code can be placed in progmem (to reduce RAM storage) by specifying the local switch _literalstringinprogmem_:
+* String literals in code can be placed in progmem (to reduce RAM usage) by specifying the local switch _literalStringsInProgmem_:
 ```
-  {$literalstringinprogmem+}
+  {$literalStringsInProgmem+}
   writeln('Hello world'); // this  string will be directly stored and read from progmem
 ```
+* Sectioned strings can be preferentially loaded into temp strings before searching for overloaded procedures using the local switch _convertSectionedStringsToTemp_. This favours the use of regular (unsectioned) string parameters.  Preferring a conversion from a sectioned string to a regular temporary string enables one to call procedures with regular string parameters using a sectioned string variable as input.  The disadvantage is that the code to convert a sectioned string to a regular temporary string adds to the executable size, while also consuming stack space.  The advantage is that one doesn't have to provide overloaded procedures with sectioned and regular parameters. Obviously the optimal choice will depend on the specific situation.
 * An open array parameter type can also refer to a section by specifying an element type located in a section:
 ```
   type
