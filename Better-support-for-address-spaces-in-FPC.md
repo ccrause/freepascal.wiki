@@ -32,7 +32,7 @@ begin
   a := 10*b;
 end.
 ```
-Note that `b` is declared with an initial value, so a section with the value `13` will be created in the generated executable. If the .eeprom section is written to the controller, this value will be loaded on access (if it isn't modified elsewhere).  Writing to variable `b` will result in the assigned value being written to EEPROM.  A variable (more specifically a read-only variable or constant) can be stored in the .progmem section, which will result in the data being stored in text/flash memory. Write access to the .progmem section is not supported.  This is enforced at declaration time. Only constants, typed constants when assignments to typed constants have been disabled ({$J-} or {$WRTIEABLECONST OFF}) and string literals can therefore be placed in .progmem.
+Note that `b` is declared with an initial value, so a section with the value `13` will be created in the generated executable. If the .eeprom section is written to the controller, this value will be loaded on access (if it isn't modified elsewhere).  Writing to variable `b` will result in the assigned value being written to EEPROM.  A variable (more specifically a read-only variable or constant) can be stored in the .progmem section, which will result in the data being stored in text/flash memory. Write access to the .progmem section is not supported.  This is enforced at declaration time. Only constants, typed constants when assignments to typed constants have been disabled ({$J-} or {$WRTIEABLECONST OFF}) and string literals can therefore be placed in .progmem.  .progmem parameters can be passed by value, as a const or a constref.
 
 New types referring to a section can be declared. Section declarations are only allowed for new type definitions, not type aliases.  This is to make overloaded procedure matching fit in with the existing code logic.
 ```pascal
@@ -145,7 +145,7 @@ begin
 end.
 ```
 * Although the use of arrays of char leads to compact storage, in certain use cases the compiler may convert them into shortstrings before further use. In complex expressions temporary shortstrings will be created on the stack which negates some the advantage of not copying an array of char to RAM on startup.
-* Read access to both progmem and eeprom sections will typically be a little bit slower than normal RAM based access.  Write access to eeprom is much slower, although this should not be much of a concern - eeprom has limited erase/write life so should be written to relatively infrequently. Write access to progmem is not supported and will be flagged by the compiler when an attempt is made to write to the progmem section.
+* Read access to both progmem and eeprom sections will typically be a little bit slower than normal RAM based access.  Write access to eeprom is much slower, although this should not be much of a concern - eeprom has limited erase/write life so should be written to relatively infrequently. Write access to progmem is not supported.
 
 ### Section support for procedures
 Support to associate section information with procedures and functions has been implemented. The startup code has been modified (so far only for the avrsim controller) to follow more or less the [avr-libc .initN sections](https://www.nongnu.org/avr-libc/user-manual/mem_sections.html#sec_dot_init):
