@@ -32,7 +32,7 @@ begin
   a := 10*b;
 end.
 ```
-Note that `b` is declared with an initial value, so a section with the value `13` will be created in the generated executable. If the .eeprom section is written to the controller, this value will be loaded on access (if it isn't modified elsewhere).  Writing to variable `b` will result in the assigned value being written to EEPROM.  A variable (more specifically a read-only variable or constant) can be stored in the .progmem section, which will result in the data being stored in text/flash memory. Run time write acces to the .progmem section is not supported.
+Note that `b` is declared with an initial value, so a section with the value `13` will be created in the generated executable. If the .eeprom section is written to the controller, this value will be loaded on access (if it isn't modified elsewhere).  Writing to variable `b` will result in the assigned value being written to EEPROM.  A variable (more specifically a read-only variable or constant) can be stored in the .progmem section, which will result in the data being stored in text/flash memory. Write access to the .progmem section is not supported.  This is enforced at declaration time. Only constants, typed constants when assignments to typed constants have been disabled ({$J-} or {$WRTIEABLECONST OFF}) and string literals can therefore be placed in .progmem.
 
 New types referring to a section can be declared. Section declarations are only allowed for new type definitions, not type aliases.  This is to make overloaded procedure matching fit in with the existing code logic.
 ```pascal
