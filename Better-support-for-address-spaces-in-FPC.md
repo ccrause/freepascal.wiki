@@ -104,6 +104,7 @@ end.
 * Preinitialized variables can also be placed in sections using this syntax: `b: byte = 4; section '.eeprom';`
 * Typed constants can be placed in a section analogous to normal variables:
 ```
+{WRITEABLECONST OFF}
 const
   userMsg: array[0..4] of char = 'Hello'; section '.progmem';
 ```
