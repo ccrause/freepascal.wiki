@@ -183,6 +183,10 @@ begin
     writeln('Reset cause: Power-on');
 end. 
 ```
+#### Potential uses of .init sections
+* [Stack painting](https://www.avrfreaks.net/forum/soft-c-avrgcc-monitoring-stack-usage?page=all) before startup code initializes memory.
+* [Enabling external RAM](https://www.avrfreaks.net/forum/using-init1-section-gcc).
+* [Setting clock prescaler](https://arduino.stackexchange.com/a/47395) as early as possible
 
 ### Random information
 * Extract EEPROM section data from compiled ELF file: ```avr-objcopy -j .eeprom --set-section-flags=.eeprom="alloc,load" --change-section-lma .eeprom=0 -O ihex sectiontest.elf eepromdata.hex```
