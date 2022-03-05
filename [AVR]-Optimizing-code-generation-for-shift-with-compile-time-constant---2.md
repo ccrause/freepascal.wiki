@@ -1,3 +1,5 @@
+Inspired by [this StackOverflow discussion](https://stackoverflow.com/a/17908514/13781629) I decided to revisit shift operations in FPC.
+
 ## 1. Using swap to shift nibbles around
 The _swap_ instruction swaps the low and high nibbles of a byte. In combination with appropriate masking this can serve as a shortcut method to shift four bits by four positions.  Consider the following:
 ```Pascal
