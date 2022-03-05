@@ -28,12 +28,12 @@ A shortcut for shift by 7 is to use the rotate instruction, e.g.
 ```Pascal
 var r, v: byte;
 
-  r := v shr ;
+  r := v shr 7;
 ```
 This can be accomplished by:
 ```asm
   lds R20, (v)
-  rol R20
+  lsl R20
   clr R20
   rol R20
   sts (v), R20
