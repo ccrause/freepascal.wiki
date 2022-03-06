@@ -1,4 +1,4 @@
-Inspired by [this StackOverflow discussion](https://stackoverflow.com/a/17908514/13781629) I decided to revisit shift operations in FPC.
+Inspired by [this StackOverflow discussion](https://stackoverflow.com/a/17908514/13781629) and [this discussion by Ayke van Laëthem](https://aykevl.nl/2021/02/avr-bitshift) I decided to revisit shift operations in FPC.
 
 ## 1. Shift by 4 using swap instruction
 The _swap_ instruction swaps the low and high nibbles of a byte. In combination with appropriate masking this can serve as a shortcut method to shift four bits by four positions.  Consider the following:
