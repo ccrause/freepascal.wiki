@@ -105,7 +105,7 @@ var r, v: word;
   sts (r+1), R21
 ```
 In general the size of shifting by 4 is given by  
-`s3 = 4*(sizeof(v) - (n div 8)) - 2`  
+`s3 = 4*(sizeof(v) - b) - 2`  
 
 #### Shift by 5
 This can be done as a shift by 4 + another 1 bit shift, e.g.
@@ -143,7 +143,7 @@ var r, v: word;
   sts (r+1), R21
 ```
 In general the size of shifting by 5 is given by  
-`s3 = 5*sizeof(v) - 2`  
+`s3 = 5*(sizeof(v) - b) - 2`  
 
 #### Shift by 6
 This can be done as an opposite direction shift, with some register moves, e.g.
@@ -152,7 +152,7 @@ var r, v: byte;
 
   r := v shr 6;
 ```
-Using shift to left:
+Using shift to left (opposite direction):
 ```asm
   lds R20, (v)
   rol R20
@@ -182,9 +182,10 @@ var r, v: word;
   sts (r), R20
   sts (r+1), R21
 ```
+Note that the last move sequences could potentially be optimized out. The size of this shift by 6 version for an 8 bit value is:
+`s3 = 3`  
 In general the size of shifting by 6 of a multi-byte value is given by  
-`s3 = 1 + 2*sizeof(v) + 2 + sizeof(v)`  
-Note that the last move sequences could potentially be optimized out.
+`s3 = 3 + 2*(sizeof(v) - b)`  
 
 #### Shift by 7
 This can be done as an opposite direction shift, with some register moves, e.g.
@@ -219,9 +220,8 @@ var r, v: word;
   sts (r), R20
   sts (r+1), R21
 ```
-In general the size of shifting by 6 of a multi-byte value is given by  
-`s3 = 1 + sizeof(v) + 2 + sizeof(v)`  
-Note that the last move sequences could potentially be optimized out.
+Note that the last move sequences could potentially be optimized out. In general the size of shifting by 7 of a multi-byte value is given by  
+`s3 = 1 + 2*(sizeof(v)-b)`  
 
 ### How to select "best" code algorithm
 The code size and execution time for each possible shift value n for a 16 bit value for the two options above is listed in the table below.  If the only criterion for selection is generated code size then the following inequality can be used to select the most compact code generator for specific values of n:  
