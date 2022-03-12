@@ -3,7 +3,7 @@ The AVR processor doesn't have a barrel shifter, instead it has bit shift instru
 
 ## Use byte moves to shift by 8 bits
 Consider the general shift code: `  r := v shl n;` with _n_ a compile time constant.
-If the shift distance n is a multiple of 8 (i.e. byte size) then the bit shift operation can be converted to a byte move equivalent. The number of bytes to move is `b := n div 8;`  Only the remaining bit shift distance (`b2 := n mod 8;`) is then implemented using the techniques discussed below.  This implies that only shift distances from 1 to 7 needs to be considered further.
+If the shift distance n is a multiple of 8 (i.e. byte size) then the bit shift operation can be converted to a byte move equivalent. The number of bytes to move is `b := n div 8;`  Only the remaining bit shift distance (`b2 := n mod 8;`) is then implemented using the techniques discussed below.  This implies that only shift distances from 1 to 7 needs to be considered in more detail.
 
 ## Case 1 - Bit shift in loop
 Consider the following example code for shifting in Pascal, here _n_ is used to denote a compile time constant:
