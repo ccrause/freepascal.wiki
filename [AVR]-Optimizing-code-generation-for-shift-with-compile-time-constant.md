@@ -1,5 +1,5 @@
 ## Background
-The AVR processor doesn't have a barrel shifter, instead it can only shift a single bit position per clock cycle. Currently the compiler generates a bit shift loop where the loop is executed n times to shift a value by n bits.  The only optimization for the case of shifting a value by a compile time constant is in Tcg.a_op_const_reg_reg where an 8 bit shift of a 16 bit value is converted to copying the low byte of the left operand into the high byte of the result, and setting the low byte of the result to 0.  There is obviously scope for improvement to generate code that is both smaller and execute faster.
+The AVR processor doesn't have a barrel shifter, instead it has bit shift instructions that can only shift a single bit position per clock cycle. Currently shifts by compile time constants are implemented as either a shift loop, or by unrolling the shift loop into a sequence of shift instructions. These options will be discussed below as case 1 and case 2 respectively. A 3rd case highlights a few alternatives to using the conventional shift instructions that can lead to further potential improvements in code size and execution speed.
 
 ## Use byte moves to shift by 8 bits
 Consider the general shift code: `  r := v shl n;` with _n_ a compile time constant.
@@ -70,7 +70,10 @@ The execution cycles (excluding memory access) can be expressed as:
 `t2 = s2`  
 
 ## Case 3 - compact alternatives to certain shift operations
-For some shift amounts it is possible to use different strategies to formulate solutions that are either smaller in size and/or faster to execute than either methods 1 or 2. [Ayke van Laëthem wrote an article](https://aykevl.nl/2021/02/avr-bitshift) listing and explaining shift techniques that can be used on the AVR architecture. These techniques will be summarized below:
+For some shift amounts it is possible to use different strategies to formulate solutions that are either smaller in size and/or faster to execute than either methods 1 or 2. [Ayke van Laëthem wrote an article](https://aykevl.nl/2021/02/avr-bitshift) listing and explaining shift techniques that can be used on the AVR architecture. These techniques will be summarized below.  
+
+Note that these alternative options do not involve branching, hence the execution time is proportional to the generated code size:
+`t3 = s3`
 
 ### Shift by 4 using swap instruction
 The _swap_ instruction swaps the low and high nibbles of a byte. In combination with appropriate masking this can serve as a shortcut method to shift four bits by four positions.  Consider the following:
@@ -114,7 +117,7 @@ var r, v: byte;
 
   r := v shr 5;
 ```
-Using swap & shift:
+Implemented as:
 ```asm
   lds R20, (v)
   swap R20
@@ -128,6 +131,7 @@ var r, v: word;
 
   r := v shr 4;
 ```
+Implemented as:
 ```asm
   lds R20, (v)
   lds R21, (v+1)
@@ -167,6 +171,7 @@ var r, v: word;
 
   r := v shr 6;
 ```
+Implemented as:
 ```asm
   lds R20, (v)
   lds R21, (v+1)
@@ -224,49 +229,40 @@ Note that the last move sequences could potentially be optimized out. In general
 `s3 = 1 + 2*(sizeof(v)-b)`  
 
 ### How to select "best" code algorithm
-The code size and execution time for each possible shift value n for a 16 bit value for the two options above is listed in the table below.  If the only criterion for selection is generated code size then the following inequality can be used to select the most compact code generator for specific values of n:  
-`s1 < s2`  
-`5 + sizeof(v) - (n div 8) < b2*(sizeof(v) - b)`  **[1]**
+The code size (s) and execution time (t) for each case discussed above for all shift distances of 1 to 7 is listed in the table below.
+| Shift - n | Bytes - b | | s1 | s2 | s3 | | t1 | t2 | t3
+| :---: | :---: | --- | :---: | :---: | :---:  |---| :---: | :---: | :---:
+| 1 | 1 | | 4 | **[1]** | - | | 4 | **<1>** | -
+| 2 | 1 | | 4 | **[2]** | - | | 8 | **<2>** | -
+| 3 | 1 | | 4 | **[3]** | - | | 12 | **<3>** | -
+| 4 | 1 | | 4 | 4 | **[2]** | | 16 | 4 | **<2>**
+| 5 | 1 | | 4 | 5 | **[3]** | | 20 | 5 | **<3>**
+| 6 | 1 | | 4 | 6 | **[3]** | | 24 | 6 | **<3>**
+| 7 | 1 | | 4 | 7 | **[3]** | | 28 | 7 | **<3>**
+| 1 | 2 | | 5 | **[2]** | - | | 4 | **<2>** | -
+| 2 | 2 | | 5 | **[4]** | - | | 10 | **<4>** | -
+| 3 | 2 | | **[5]** | 6 | - | | 15 | **<6>** | -
+| 4 | 2 | | **[5]** | 8 | 6 | | 20 | 8 | **<6>**
+| 5 | 2 | | **[5]** | 10 | 8 | | 25 | 10 | **<8>**
+| 6 | 2 | | **[5]** | 12 | 9 | | 30 | 12 | **<9>**
+| 7 | 2 | | **[5]** | 14 | 5 | | 35 | 14 | **<5>**
+| 1 | 3 | | 6 | **[3]** | - | | 4 | **<3>** | -
+| 2 | 3 | | 6 | **[6]** | - | | 12 | **<6>** | -
+| 3 | 3 | | **[6]** | 9 | - | | 18 | **<9>** | -
+| 4 | 3 | | **[6]** | 12 | 10 | | 24 | 12 | **<10>**
+| 5 | 3 | | **[6]** | 15 | 13 | | 30 | 15 | **<13>**
+| 6 | 3 | | **[6]** | 18 | 11 | | 36 | 18 | **<11>**
+| 7 | 3 | | **[6]** | 21 | 7 | | 42 | 21 | **<7>**
+| 1 | 4 | | 7 | **[4]** | - | | 4 | **<4>** | -
+| 2 | 4 | | **[7]** | 8 | - | | 14 | **<8>** | -
+| 3 | 4 | | **[7]** | 12 | - | | 21 | **<12>** | -
+| 4 | 4 | | **[7]** | 16 | 14 | | 28 | 16 | **<14>**
+| 5 | 4 | | **[7]** | 20 | 18 | | 35 | 20 | **<18>**
+| 6 | 4 | | **[7]** | 24 | 13 | | 42 | 24 | **<13>**
+| 7 | 4 | | **[7]** | 28 | 9 | | 49 | 28 | **<9>**
 
-The generated code sizes for different shift values _n_ are shown below.  Note that the smallest generated code size for each value of n is highlighted in bold.  Inequality **[1]** is proposed to select the smallest code size if compiler optimization option -Os is selected.  
+Looking at the code sizes for the different cases the following can be seen:
+* The minimum code size for shifts of 1 byte in size is either case 2 (n = 1..3) or case 3 (n=4..7).
+* For shifts over multiple bytes case 1 gives the smallest code size if the following relationship is true: `(sizeof(v)-b)*(b2-1) > 3`, else use case 2.  
 
-|	Shift - n	|	Code size - s1	|	Code size - s2
-|	:---:	|	:---:	|	:---:
-|	1	|	5	|	**2**
-|	2	|	5	|	**4**
-|	3	|	**5**	|	6
-|	4	|	**5**	|	8
-|	5	|	**5**	|	10
-|	6	|	**5**	|	12
-|	7	|	**5**	|	14
-|	8	|	\*	|	\*
-|	9	|	4	|	**1**
-|	10	|	4	|	**2**
-|	11	|	4	|	**3**
-|	12	|	4	|	**4**
-|	13	|	**4**	|	5
-|	14	|	**4**	|	6
-|	15	|	**4**	|	7
- 
-The AVR8 architecture is not sophisticated, hence loop unrolling need only be considered as a trade-off between  code size and speed of execution. A tentative proposal is to allow loop unrolling even if the generated code size is larger than the equivalent loop based code if the speed-up satisfies:  
-(s2 - s1) < t1/t2  **[2]**  
-The execution cycles for different shift values _n_ are shown below. The execution cycles satisfying the inequality **[2]** are highlighted in bold. Inequality **[2]** is proposed to select the "best" code if compiler optimization option -Os is _not_ selected.
-
-|	Shift – n	|	Execution cycles – t1	|	Execution cycles – t2
-|	:---:	|	:---:	|	:---:
-|	1	|	5	|	**2**
-|	2	|	10	|	**4**
-|	3	|	15	|	**6**
-|	4	|	**20**	|	8
-|	5	|	**25**	|	10
-|	6	|	**30**	|	12
-|	7	|	**35**	|	14
-|	8	|	\*	|	\*
-|	9	|	4	|	**1**
-|	10	|	8	|	**2**
-|	11	|	12	|	**3**
-|	12	|	16	|	**4**
-|	13	|	20	|	**5**
-|	14	|	24	|	**6**
-|	15	|	28	|	**7**
-
+Looking at code execution time shows that case 1 is never the best option, either use case 2 (n=1..3) or case 3 (n=4..7).
