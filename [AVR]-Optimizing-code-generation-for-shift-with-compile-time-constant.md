@@ -1,8 +1,12 @@
 ## Background
 The AVR processor doesn't have a barrel shifter, instead it can only shift a single bit position per clock cycle. Currently the compiler generates a bit shift loop where the loop is executed n times to shift a value by n bits.  The only optimization for the case of shifting a value by a compile time constant is in Tcg.a_op_const_reg_reg where an 8 bit shift of a 16 bit value is converted to copying the low byte of the left operand into the high byte of the result, and setting the low byte of the result to 0.  There is obviously scope for improvement to generate code that is both smaller and execute faster.
 
-## General transformation for shift operations
-Consider the following example code for shifting in Pascal, here x is used to denote a compile time constant:
+## Use byte moves to shift by 8 bits
+Consider the general shift code: `  r := v shl n;` with _n_ a compile time constant.
+If the shift distance n is a multiple of 8 (i.e. byte size) then the bit shift operation can be converted to a byte move equivalent. The number of bytes to move is `b := n div 8;`  Only the remaining bit shift distance (`b2 := n mod 8;`) is then implemented using the techniques discussed below.  This implies that only shift distances from 1 to 7 needs to be considered further.
+
+## Case 1 - Bit shift in loop
+Consider the following example code for shifting in Pascal, here _n_ is used to denote a compile time constant:
 ```pascal
 var r, v: word;
 
@@ -25,8 +29,8 @@ l2:
   sts (r), R20
   sts (r+1), R21
 ```
-### Case 1 - byte move with bit loop
-If the shift distance x is a multiple of 8 (i.e. byte size) then the bit shift operation can be converted to a byte move equivalent.  The remaining bit shift portion is `x mod 8` positions are then shifted by the previous loop.  Note that since the shift value is known at compile time the compiler can omit the test for zero and jmp, since the whole loop can be omitted by the compiler if that is the case. Example:
+
+If the shift distance n is a multiple of 8 (i.e. byte size) then the bit shift operation can be converted to a byte move equivalent.  The remaining bit shift portion is `n mod 8` positions are then shifted by the previous loop.  Note that since the shift value is known at compile time the compiler can omit the test for zero in the generated instructions, since the whole loop can be omitted by the compiler if that is the case. Example:
 ```pascal
   r := v shl 15;
 ```
@@ -43,11 +47,11 @@ l1:
   sts (r+1), R20
 ```
 The code size for this (words, excluding memory access) can be expressed as:  
-s1 = 3 + sizeof(v) - (x div 8)  
+`s1 = 3 + sizeof(v) - b`  
 The execution cycles (excluding memory access) can be expressed as:  
-t1 = (x mod 8)*(sizeof(v) - (x div 8) + 3)
+`t1 = b2*(sizeof(v) - b + 3)`
 
-### Case 2 - Byte move with shift loop unrolling
+## Case 2 - Shift loop unrolling
 Unrolling the shift loop above eliminates the loop management overhead, so at low shift values this can generate more compact code.  Example:
 ```pascal
   r := v shl 9;
@@ -61,14 +65,14 @@ Can be transformed to the following instructions which is shorter than the loop 
   sts addr(r)+1, R20
 ```
 The code size for this (in words, excluding memory access) can be expressed as:  
-s2 = (x mod 8)*(sizeof(v) - (x mod 8))  
+`s2 = b2*(sizeof(v) - b)`  
 The execution cycles (excluding memory access) can be expressed as:  
-t2 = s2  
+`t2 = s2`  
 
-### Case 3 - compact alternatives to certain shift operations
+## Case 3 - compact alternatives to certain shift operations
 For some shift amounts it is possible to use different strategies to formulate solutions that are either smaller in size and/or faster to execute than either methods 1 or 2. [Ayke van Laëthem wrote an article](https://aykevl.nl/2021/02/avr-bitshift) listing and explaining shift techniques that can be used on the AVR architecture. These techniques will be summarized below:
 
-#### Shift by 4 using swap instruction
+### Shift by 4 using swap instruction
 The _swap_ instruction swaps the low and high nibbles of a byte. In combination with appropriate masking this can serve as a shortcut method to shift four bits by four positions.  Consider the following:
 ```Pascal
 var r, v: byte;
@@ -101,7 +105,7 @@ var r, v: word;
   sts (r+1), R21
 ```
 In general the size of shifting by 4 is given by  
-s3 = 2 + 4*(sizeof(v) - 1)  
+`s3 = 4*(sizeof(v) - (n div 8)) - 2`  
 
 #### Shift by 5
 This can be done as a shift by 4 + another 1 bit shift, e.g.
@@ -139,7 +143,7 @@ var r, v: word;
   sts (r+1), R21
 ```
 In general the size of shifting by 5 is given by  
-s3 = 5*sizeof(v) - 2  
+`s3 = 5*sizeof(v) - 2`  
 
 #### Shift by 6
 This can be done as an opposite direction shift, with some register moves, e.g.
@@ -178,10 +182,8 @@ var r, v: word;
   sts (r), R20
   sts (r+1), R21
 ```
-The size of shifting by 6 for an 8 bit value is:
-s3 = 4
 In general the size of shifting by 6 of a multi-byte value is given by  
-s3 = 1 + 2*sizeof(v) + 2 + sizeof(v)  
+`s3 = 1 + 2*sizeof(v) + 2 + sizeof(v)`  
 Note that the last move sequences could potentially be optimized out.
 
 #### Shift by 7
@@ -217,21 +219,18 @@ var r, v: word;
   sts (r), R20
   sts (r+1), R21
 ```
-The size of shifting by 6 for an 8 bit value is:
-s3 = 4
 In general the size of shifting by 6 of a multi-byte value is given by  
-s3 = 1 + sizeof(v) + 2 + sizeof(v)  
+`s3 = 1 + sizeof(v) + 2 + sizeof(v)`  
 Note that the last move sequences could potentially be optimized out.
 
-
 ### How to select "best" code algorithm
-The code size and execution time for each possible shift value x for a 16 bit value for the two options above is listed in the table below.  If the only criterion for selection is generated code size then the following inequality can be used to select the most compact code generator for specific values of x:  
-s1 < s2  
-5 + sizeof(v) - (x div 8) < (x mod 8)*(sizeof(v) - (x div 8))  **[1]**
+The code size and execution time for each possible shift value n for a 16 bit value for the two options above is listed in the table below.  If the only criterion for selection is generated code size then the following inequality can be used to select the most compact code generator for specific values of n:  
+`s1 < s2`  
+`5 + sizeof(v) - (n div 8) < b2*(sizeof(v) - b)`  **[1]**
 
-The generated code sizes for different shift values _x_ are shown below.  Note that the smallest generated code size for each value of x is highlighted in bold.  Inequality **[1]** is proposed to select the smallest code size if compiler optimization option -Os is selected.  
+The generated code sizes for different shift values _n_ are shown below.  Note that the smallest generated code size for each value of n is highlighted in bold.  Inequality **[1]** is proposed to select the smallest code size if compiler optimization option -Os is selected.  
 
-|	Shift - x	|	Code size - s1	|	Code size - s2
+|	Shift - n	|	Code size - s1	|	Code size - s2
 |	:---:	|	:---:	|	:---:
 |	1	|	5	|	**2**
 |	2	|	5	|	**4**
@@ -251,9 +250,9 @@ The generated code sizes for different shift values _x_ are shown below.  Note t
  
 The AVR8 architecture is not sophisticated, hence loop unrolling need only be considered as a trade-off between  code size and speed of execution. A tentative proposal is to allow loop unrolling even if the generated code size is larger than the equivalent loop based code if the speed-up satisfies:  
 (s2 - s1) < t1/t2  **[2]**  
-The execution cycles for different shift values _x_ are shown below. The execution cycles satisfying the inequality **[2]** are highlighted in bold. Inequality **[2]** is proposed to select the "best" code if compiler optimization option -Os is _not_ selected.
+The execution cycles for different shift values _n_ are shown below. The execution cycles satisfying the inequality **[2]** are highlighted in bold. Inequality **[2]** is proposed to select the "best" code if compiler optimization option -Os is _not_ selected.
 
-|	Shift – x	|	Execution cycles – t1	|	Execution cycles – t2
+|	Shift – n	|	Execution cycles – t1	|	Execution cycles – t2
 |	:---:	|	:---:	|	:---:
 |	1	|	5	|	**2**
 |	2	|	10	|	**4**
